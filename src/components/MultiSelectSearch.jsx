@@ -128,7 +128,7 @@ export default function MultiSelectSearch({
           top: 'calc(100% + 4px)',
           left: 0,
           right: 0,
-          minWidth: '300px',
+          minWidth: '240px',
           background: 'white',
           border: '1px solid #cbd5e1',
           borderRadius: '10px',
