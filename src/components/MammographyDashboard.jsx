@@ -604,7 +604,9 @@ export default function MammographyDashboard({ onBack, initialTab = 'summary', i
         atencionCerrada: 0,
         atencionAbierta: 0,
         urgencia: 0,
+        convenios: 0,
         operativos: 0,
+        compras: 0,
         total: 0
       };
     });
@@ -637,7 +639,10 @@ export default function MammographyDashboard({ onBack, initialTab = 'summary', i
       const cerrado = r.procedencia === 'Atención Cerrada';
       const abierto = r.procedencia === 'Atención Abierta';
       const urg = r.procedencia === 'Urgencia';
-      const op = isOperativo(r);
+      const modStr = String(r.modalidadAtencion || '').toLowerCase();
+      const isConv = modStr.includes('convenio');
+      const isOp = modStr.includes('operativo') || modStr.includes('ronda') || modStr.includes('terreno') || modStr.includes('campaña');
+      const isComp = modStr.includes('compra') || modStr.includes('licitaci');
 
       categories.forEach(c => {
         if (r[c.key]) {
@@ -650,13 +655,15 @@ export default function MammographyDashboard({ onBack, initialTab = 'summary', i
           else if (abierto) item.atencionAbierta++;
           else if (urg) item.urgencia++;
 
-          if (op) item.operativos++;
+          if (isConv) item.convenios++;
+          else if (isOp) item.operativos++;
+          else if (isComp) item.compras++;
         }
       });
     });
 
     return Object.values(aggregation).filter(item => item.total > 0 || ['Mamografía Bilateral', 'Mamografía Unilateral', 'Mamografía Complementaria'].includes(item.name));
-  }, [processedData, startDate, endDate, selectedFuncionario, selectedEstablecimiento, selectedRangoEdad, searchQuery]);
+  }, [processedData, startDate, endDate, selectedFuncionario, selectedEstablecimiento, selectedRangoEdad, selectedModalidad, searchQuery]);
 
   // Paginated Patient Grid
   const paginatedGridData = useMemo(() => {
@@ -784,8 +791,6 @@ export default function MammographyDashboard({ onBack, initialTab = 'summary', i
           </button>
           <div>
             <div className="header-badges">
-              <span className="live-status"><span className="pulse-dot"></span> REDCap Activo</span>
-              <span className="api-badge">API Hospital Villarrica</span>
               <span className="update-badge">📅 Carga Semanal: {lastUpdated}</span>
             </div>
             <h1 className="portal-title">Producción de Mamografías</h1>
@@ -1665,9 +1670,6 @@ export default function MammographyDashboard({ onBack, initialTab = 'summary', i
                         Consolidado de prestaciones de mamografías realizadas según previsión, procedencia clínica y operativos especiales.
                       </p>
                     </div>
-                    <span className="live-status" style={{ background: 'rgba(26, 54, 93, 0.05)', color: 'var(--primary-accent)', fontSize: '0.74rem', fontWeight: 800, padding: '6px 14px', borderRadius: '12px', border: '1px solid rgba(26,54,93,0.1)' }}>
-                      🔒 Datos Anónimos Públicos
-                    </span>
                   </div>
                 </div>
 
@@ -1681,14 +1683,16 @@ export default function MammographyDashboard({ onBack, initialTab = 'summary', i
                         <th>Atención Cerrada</th>
                         <th>Atención Abierta</th>
                         <th>Urgencia</th>
-                        <th style={{ background: 'rgba(107, 33, 168, 0.04)', color: '#6b21a8', fontWeight: 800 }}>Operativos</th>
+                        <th style={{ background: 'rgba(14, 116, 144, 0.05)', color: '#0e7490', fontWeight: 800 }}>Convenios<div style={{ fontSize: '0.62rem', fontWeight: 600, opacity: 0.8 }}>Prod. Intrahospital</div></th>
+                        <th style={{ background: 'rgba(107, 33, 168, 0.05)', color: '#6b21a8', fontWeight: 800 }}>Operativo</th>
+                        <th style={{ background: 'rgba(180, 83, 9, 0.05)', color: '#b45309', fontWeight: 800 }}>Compras Realizadas</th>
                         <th style={{ background: 'var(--primary-accent-rgba, rgba(26, 54, 93, 0.04))', color: 'var(--primary-accent)', fontWeight: 800 }}>Total Realizado</th>
                       </tr>
                     </thead>
                     <tbody>
                       {remData.length === 0 ? (
                         <tr>
-                          <td colSpan={8} style={{ textAlign: 'center', padding: '50px', color: '#64748b', fontSize: '0.9rem', fontWeight: 600 }}>
+                          <td colSpan={10} style={{ textAlign: 'center', padding: '50px', color: '#64748b', fontSize: '0.9rem', fontWeight: 600 }}>
                             No hay procedimientos realizados registrados para los filtros seleccionados.
                           </td>
                         </tr>
@@ -1703,8 +1707,14 @@ export default function MammographyDashboard({ onBack, initialTab = 'summary', i
                             <td className="data-cell">{row.atencionCerrada.toLocaleString()}</td>
                             <td className="data-cell">{row.atencionAbierta.toLocaleString()}</td>
                             <td className="data-cell">{row.urgencia.toLocaleString()}</td>
+                            <td className="data-cell" style={{ fontWeight: 800, color: '#0e7490', background: 'rgba(14, 116, 144, 0.02)' }}>
+                              {row.convenios.toLocaleString()}
+                            </td>
                             <td className="data-cell" style={{ fontWeight: 800, color: '#6b21a8', background: 'rgba(107, 33, 168, 0.02)' }}>
                               {row.operativos.toLocaleString()}
+                            </td>
+                            <td className="data-cell" style={{ fontWeight: 800, color: '#b45309', background: 'rgba(180, 83, 9, 0.02)' }}>
+                              {row.compras.toLocaleString()}
                             </td>
                             <td className="row-total-cell" style={{ fontWeight: 800, background: 'rgba(26, 54, 93, 0.02)' }}>
                               {row.total.toLocaleString()}
@@ -1732,8 +1742,14 @@ export default function MammographyDashboard({ onBack, initialTab = 'summary', i
                           <td className="total-cell" style={{ fontWeight: 800 }}>
                             {remData.reduce((sum, r) => sum + r.urgencia, 0).toLocaleString()}
                           </td>
+                          <td className="total-cell" style={{ fontWeight: 900, color: '#0e7490', background: 'rgba(14, 116, 144, 0.04)' }}>
+                            {remData.reduce((sum, r) => sum + r.convenios, 0).toLocaleString()}
+                          </td>
                           <td className="total-cell" style={{ fontWeight: 900, color: '#6b21a8', background: 'rgba(107, 33, 168, 0.04)' }}>
                             {remData.reduce((sum, r) => sum + r.operativos, 0).toLocaleString()}
+                          </td>
+                          <td className="total-cell" style={{ fontWeight: 900, color: '#b45309', background: 'rgba(180, 83, 9, 0.04)' }}>
+                            {remData.reduce((sum, r) => sum + r.compras, 0).toLocaleString()}
                           </td>
                           <td className="grand-total-cell" style={{ fontWeight: 900, color: 'var(--primary-accent)', background: 'rgba(26, 54, 93, 0.05)' }}>
                             {remData.reduce((sum, r) => sum + r.total, 0).toLocaleString()}

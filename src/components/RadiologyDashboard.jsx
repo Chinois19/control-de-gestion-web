@@ -451,7 +451,9 @@ export default function RadiologyDashboard({ onBack, initialTab = 'summary', ini
             atencionCerrada: 0,
             atencionAbierta: 0,
             urgencia: 0,
+            convenios: 0,
             operativos: 0,
+            compras: 0,
             total: 0
           };
         }
@@ -473,8 +475,13 @@ export default function RadiologyDashboard({ onBack, initialTab = 'summary', ini
           item.urgencia++;
         }
 
-        if (isOperativo(r)) {
+        const modStr = String(r.modalidad_de_atenci_n || '').toLowerCase();
+        if (modStr.includes('convenio')) {
+          item.convenios++;
+        } else if (modStr.includes('operativo') || modStr.includes('ronda') || modStr.includes('terreno') || modStr.includes('campaña')) {
           item.operativos++;
+        } else if (modStr.includes('compra') || modStr.includes('licitaci')) {
+          item.compras++;
         }
       });
     });
@@ -507,8 +514,6 @@ export default function RadiologyDashboard({ onBack, initialTab = 'summary', ini
           </button>
           <div>
             <div className="header-badges">
-              <span className="live-status indigo-live"><span className="pulse-dot indigo-dot"></span> REDCap Integrado</span>
-              <span className="api-badge indigo-api">API Araucanía Sur</span>
               <span className="update-badge indigo-update">📅 Carga Semanal: {lastUpdated}</span>
             </div>
             <h1 className="portal-title text-glow-indigo">Producción de Radiografías</h1>
@@ -1082,9 +1087,6 @@ export default function RadiologyDashboard({ onBack, initialTab = 'summary', ini
                           Consolidado de prestaciones realizadas según previsión, procedencia clínica y operativos especiales.
                         </p>
                       </div>
-                      <span className="live-status" style={{ background: 'rgba(79, 70, 229, 0.08)', color: '#4f46e5', fontSize: '0.74rem', fontWeight: 800, padding: '6px 14px', borderRadius: '12px' }}>
-                        🔒 Datos Anónimos Públicos
-                      </span>
                     </div>
                   </div>
 
@@ -1098,14 +1100,16 @@ export default function RadiologyDashboard({ onBack, initialTab = 'summary', ini
                           <th>Atención Cerrada</th>
                           <th>Atención Abierta</th>
                           <th>Urgencia</th>
-                          <th style={{ background: 'rgba(168, 85, 247, 0.04)', color: '#a855f7', fontWeight: 800 }}>Operativos</th>
+                          <th style={{ background: 'rgba(14, 116, 144, 0.05)', color: '#0e7490', fontWeight: 800 }}>Convenios<div style={{ fontSize: '0.62rem', fontWeight: 600, opacity: 0.8 }}>Prod. Intrahospital</div></th>
+                          <th style={{ background: 'rgba(168, 85, 247, 0.05)', color: '#a855f7', fontWeight: 800 }}>Operativo</th>
+                          <th style={{ background: 'rgba(180, 83, 9, 0.05)', color: '#b45309', fontWeight: 800 }}>Compras Realizadas</th>
                           <th style={{ background: 'rgba(79, 70, 229, 0.04)', color: '#4f46e5', fontWeight: 800 }}>Total Realizado</th>
                         </tr>
                       </thead>
                       <tbody>
                         {paginatedRemData.length === 0 ? (
                           <tr>
-                            <td colSpan={8} style={{ textAlign: 'center', padding: '50px', color: '#64748b', fontSize: '0.9rem', fontWeight: 600 }}>
+                            <td colSpan={10} style={{ textAlign: 'center', padding: '50px', color: '#64748b', fontSize: '0.9rem', fontWeight: 600 }}>
                               No hay procedimientos realizados registrados para los filtros seleccionados.
                             </td>
                           </tr>
@@ -1120,8 +1124,14 @@ export default function RadiologyDashboard({ onBack, initialTab = 'summary', ini
                               <td className="data-cell">{row.atencionCerrada.toLocaleString()}</td>
                               <td className="data-cell">{row.atencionAbierta.toLocaleString()}</td>
                               <td className="data-cell">{row.urgencia.toLocaleString()}</td>
+                              <td className="data-cell" style={{ fontWeight: 800, color: '#0e7490', background: 'rgba(14, 116, 144, 0.02)' }}>
+                                {row.convenios.toLocaleString()}
+                              </td>
                               <td className="data-cell" style={{ fontWeight: 800, color: '#a855f7', background: 'rgba(168, 85, 247, 0.02)' }}>
                                 {row.operativos.toLocaleString()}
+                              </td>
+                              <td className="data-cell" style={{ fontWeight: 800, color: '#b45309', background: 'rgba(180, 83, 9, 0.02)' }}>
+                                {row.compras.toLocaleString()}
                               </td>
                               <td className="row-total-cell" style={{ fontWeight: 800, background: 'rgba(79, 70, 229, 0.02)' }}>
                                 {row.total.toLocaleString()}
@@ -1149,8 +1159,14 @@ export default function RadiologyDashboard({ onBack, initialTab = 'summary', ini
                             <td className="total-cell" style={{ fontWeight: 800 }}>
                               {remData.reduce((sum, r) => sum + r.urgencia, 0).toLocaleString()}
                             </td>
+                            <td className="total-cell" style={{ fontWeight: 900, color: '#0e7490', background: 'rgba(14, 116, 144, 0.04)' }}>
+                              {remData.reduce((sum, r) => sum + r.convenios, 0).toLocaleString()}
+                            </td>
                             <td className="total-cell" style={{ fontWeight: 900, color: '#a855f7', background: 'rgba(168, 85, 247, 0.04)' }}>
                               {remData.reduce((sum, r) => sum + r.operativos, 0).toLocaleString()}
+                            </td>
+                            <td className="total-cell" style={{ fontWeight: 900, color: '#b45309', background: 'rgba(180, 83, 9, 0.04)' }}>
+                              {remData.reduce((sum, r) => sum + r.compras, 0).toLocaleString()}
                             </td>
                             <td className="grand-total-cell" style={{ fontWeight: 900, color: '#4f46e5', background: 'rgba(79, 70, 229, 0.05)' }}>
                               {remData.reduce((sum, r) => sum + r.total, 0).toLocaleString()}

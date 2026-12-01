@@ -2103,7 +2103,6 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
           <div>
             <div className="header-badges">
               <span className="live-status cyan-live"><span className="pulse-dot cyan-dot"></span> Censo y Camas</span>
-              <span className="api-badge cyan-api">API Minsal 2026</span>
               <span className="update-badge cyan-update">📅 Carga Diaria: {lastUpdatedCuadratura}</span>
             </div>
             <h1 className="portal-title text-glow-cyan">Atención Cerrada</h1>
