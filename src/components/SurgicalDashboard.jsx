@@ -2546,6 +2546,7 @@ export default function SurgicalDashboard({ onBack }) {
   const [libroPabellonCrr, setLibroPabellonCrr] = useState([]);
   const [pieMode, setPieMode] = useState('cirugia');
   const [viewMode, setViewMode] = useState('cirugias'); // 'cirugias' | 'pacientes'
+  const [prodChartGranularity, setProdChartGranularity] = useState('mensual'); // 'mensual' | 'anual'
   const [showPivotTable, setShowPivotTable] = useState(false);
   const [showAuditoriaModal, setShowAuditoriaModal] = useState(false);
 
@@ -3750,9 +3751,9 @@ export default function SurgicalDashboard({ onBack }) {
     return { urgencia: urg, electiva: elec, tUrg, tUrgDif, tElec };
   }, [displayLibro]);
 
-  // Chart Data Processing
+  // Chart Data Processing (Mensual o Colapsado por Año)
   const monthlyChartData = useMemo(() => {
-    const monthlyMap = {};
+    const bucketMap = {};
     const monthNames = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
     displayLibro.forEach(r => {
@@ -3760,11 +3761,12 @@ export default function SurgicalDashboard({ onBack }) {
       const monthKey = dOnly.substring(0, 7); // 'YYYY-MM'
       const year = parseInt(monthKey.split('-')[0], 10);
       const monthNum = parseInt(monthKey.split('-')[1], 10);
-      const label = `${year} ${monthNames[monthNum - 1]}`;
+      const bucketKey = prodChartGranularity === 'anual' ? String(year) : monthKey;
+      const label = prodChartGranularity === 'anual' ? `Año ${year}` : `${year} ${monthNames[monthNum - 1]}`;
 
-      if (!monthlyMap[monthKey]) {
-        monthlyMap[monthKey] = {
-          key: monthKey, label, 'Cirugía Mayor': 0, 'Cirugía Mayor Ambulatoria': 0, 'Cirugía Menor': 0, 'Procedimientos': 0, total: 0
+      if (!bucketMap[bucketKey]) {
+        bucketMap[bucketKey] = {
+          key: bucketKey, label, 'Cirugía Mayor': 0, 'Cirugía Mayor Ambulatoria': 0, 'Cirugía Menor': 0, 'Procedimientos': 0, total: 0
         };
       }
 
@@ -3775,21 +3777,23 @@ export default function SurgicalDashboard({ onBack }) {
         else tipo = 'Cirugía Mayor'; // Default if missing
       }
 
-      monthlyMap[monthKey][tipo] = (monthlyMap[monthKey][tipo] || 0) + 1;
-      monthlyMap[monthKey].total += 1;
+      bucketMap[bucketKey][tipo] = (bucketMap[bucketKey][tipo] || 0) + 1;
+      bucketMap[bucketKey].total += 1;
     });
 
-    const sortedData = Object.values(monthlyMap).sort((a, b) => a.key.localeCompare(b.key));
+    const sortedData = Object.values(bucketMap).sort((a, b) => a.key.localeCompare(b.key));
 
     // Calculate projection (Moving Average)
     sortedData.forEach((d, i) => {
-      if (i === 0) d.proyeccion = d.total;
+      if (prodChartGranularity === 'anual') {
+        d.proyeccion = d.total;
+      } else if (i === 0) d.proyeccion = d.total;
       else if (i === 1) d.proyeccion = Math.round((sortedData[0].total + d.total) / 2);
       else d.proyeccion = Math.round((sortedData[i - 2].total + sortedData[i - 1].total + d.total) / 3);
     });
 
     return sortedData;
-  }, [displayLibro]);
+  }, [displayLibro, prodChartGranularity]);
 
   // Donut Chart 1: Distribución según cirugía realizada
   const distribucionCirugia = useMemo(() => {
@@ -5158,22 +5162,68 @@ export default function SurgicalDashboard({ onBack }) {
                         }}>
                           <div>
                             <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>
-                              Evolución Mensual de Producción y Tendencia Móvil
+                              {prodChartGranularity === 'anual' ? 'Evolución Anual de Producción Quirúrgica' : 'Evolución Mensual de Producción y Tendencia Móvil'}
                             </h3>
                             <p style={{ margin: '2px 0 0 0', fontSize: '0.74rem', color: '#64748b' }}>
                               Desagregación según tipología clínica ({viewMode === 'cirugias' ? 'total cirugías' : 'casos de pacientes'})
                             </p>
                           </div>
-                          <div style={{
-                            fontSize: '0.72rem',
-                            background: '#f8fafc',
-                            color: '#475569',
-                            padding: '4px 10px',
-                            borderRadius: '8px',
-                            border: '1px solid #e2e8f0',
-                            fontWeight: 700
-                          }}>
-                            Proyección: Media Móvil 3m
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                            <div style={{
+                              display: 'inline-flex',
+                              background: '#f1f5f9',
+                              padding: '3px',
+                              borderRadius: '8px',
+                              border: '1px solid #e2e8f0'
+                            }}>
+                              <button
+                                type="button"
+                                onClick={() => setProdChartGranularity('mensual')}
+                                style={{
+                                  padding: '4px 10px',
+                                  borderRadius: '6px',
+                                  border: 'none',
+                                  cursor: 'pointer',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 700,
+                                  background: prodChartGranularity === 'mensual' ? '#0f172a' : 'transparent',
+                                  color: prodChartGranularity === 'mensual' ? 'white' : '#64748b',
+                                  transition: '0.15s'
+                                }}
+                              >
+                                Mensual
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setProdChartGranularity('anual')}
+                                style={{
+                                  padding: '4px 10px',
+                                  borderRadius: '6px',
+                                  border: 'none',
+                                  cursor: 'pointer',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 700,
+                                  background: prodChartGranularity === 'anual' ? '#0f172a' : 'transparent',
+                                  color: prodChartGranularity === 'anual' ? 'white' : '#64748b',
+                                  transition: '0.15s'
+                                }}
+                              >
+                                Por Año
+                              </button>
+                            </div>
+                            {prodChartGranularity === 'mensual' && (
+                              <div style={{
+                                fontSize: '0.72rem',
+                                background: '#f8fafc',
+                                color: '#475569',
+                                padding: '4px 10px',
+                                borderRadius: '8px',
+                                border: '1px solid #e2e8f0',
+                                fontWeight: 700
+                              }}>
+                                Proyección: Media Móvil 3m
+                              </div>
+                            )}
                           </div>
                         </div>
 
