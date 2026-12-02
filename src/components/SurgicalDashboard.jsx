@@ -208,9 +208,14 @@ const MultiSearchableSelect = ({ value = [], options = [], onChange }) => {
 
 const PivotTable = ({ data, totalCirugias }) => {
   const [expandedRows, setExpandedRows] = useState({});
+  const [collapsedYears, setCollapsedYears] = useState({});
 
   const toggleRow = (id) => {
     setExpandedRows(prev => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const toggleYear = (y) => {
+    setCollapsedYears(prev => ({ ...prev, [y]: !prev[y] }));
   };
 
   const { tree, months, grandTotal, years, monthsByYear } = useMemo(() => {
@@ -224,7 +229,6 @@ const PivotTable = ({ data, totalCirugias }) => {
 
       const fam = r.familia_iq || 'SIN FAMILIA';
       const int = r.intervencion || 'SIN INTERVENCION';
-      const cir = r.cirujano || 'SIN CIRUJANO';
 
       t.total++;
       t.months[mKey] = (t.months[mKey] || 0) + 1;
@@ -234,14 +238,9 @@ const PivotTable = ({ data, totalCirugias }) => {
       t.children[fam].months[mKey] = (t.children[fam].months[mKey] || 0) + 1;
 
       const intId = `${fam}||${int}`;
-      if (!t.children[fam].children[int]) t.children[fam].children[int] = { type: 'int', id: intId, total: 0, months: {}, children: {} };
+      if (!t.children[fam].children[int]) t.children[fam].children[int] = { type: 'int', id: intId, total: 0, months: {} };
       t.children[fam].children[int].total++;
       t.children[fam].children[int].months[mKey] = (t.children[fam].children[int].months[mKey] || 0) + 1;
-
-      const cirId = `${fam}||${int}||${cir}`;
-      if (!t.children[fam].children[int].children[cir]) t.children[fam].children[int].children[cir] = { type: 'cir', id: cirId, total: 0, months: {} };
-      t.children[fam].children[int].children[cir].total++;
-      t.children[fam].children[int].children[cir].months[mKey] = (t.children[fam].children[int].children[cir].months[mKey] || 0) + 1;
     });
 
     const sortedMonths = Array.from(mSet).sort();
@@ -260,6 +259,77 @@ const PivotTable = ({ data, totalCirugias }) => {
     return `${monthNames[parseInt(m) - 1]} ${y}`;
   };
 
+  // Determinar período comparable dinámico para Variación %
+  const varMeta = useMemo(() => {
+    const nowYm = new Date().toISOString().substring(0, 7);
+    const isPartialMonth = (mk, list) => {
+      if (list.length < 2) return false;
+      if (mk === nowYm) return true;
+      const lastVal = tree.months[mk] || 0;
+      const prevVals = list.slice(0, -1).map(m => tree.months[m] || 0);
+      const avgPrev = prevVals.reduce((s, v) => s + v, 0) / prevVals.length;
+      return avgPrev > 0 && lastVal < avgPrev * 0.25;
+    };
+
+    if (years.length >= 2) {
+      const prevY = years[years.length - 2];
+      const currY = years[years.length - 1];
+      let currMonths = [...(monthsByYear[currY] || [])];
+      if (currMonths.length >= 2 && isPartialMonth(currMonths[currMonths.length - 1], currMonths)) {
+        currMonths = currMonths.slice(0, -1);
+      }
+      const prevMonthSet = new Set((monthsByYear[prevY] || []).map(m => m.slice(5, 7)));
+      const commonMM = currMonths.map(m => m.slice(5, 7)).filter(mm => prevMonthSet.has(mm));
+      if (commonMM.length > 0) {
+        const firstM = monthNames[parseInt(commonMM[0], 10) - 1];
+        const lastM = monthNames[parseInt(commonMM[commonMM.length - 1], 10) - 1];
+        const rangeLbl = commonMM.length === 1 ? firstM : `${firstM}-${lastM}`;
+        return {
+          prevKeys: commonMM.map(mm => `${prevY}-${mm}`),
+          currKeys: commonMM.map(mm => `${currY}-${mm}`),
+          subtitle: `${rangeLbl} ${currY.slice(2)} vs ${prevY.slice(2)}`
+        };
+      }
+    }
+
+    // Mismo año o sin meses comunes: comparar últimos 2 meses completos
+    let usable = [...months];
+    if (usable.length >= 3 && isPartialMonth(usable[usable.length - 1], usable)) {
+      usable = usable.slice(0, -1);
+    }
+    if (usable.length >= 2) {
+      const p = usable[usable.length - 2];
+      const c = usable[usable.length - 1];
+      return {
+        prevKeys: [p],
+        currKeys: [c],
+        subtitle: `${monthNames[parseInt(c.slice(5, 7), 10) - 1]} vs ${monthNames[parseInt(p.slice(5, 7), 10) - 1]}`
+      };
+    }
+    return null;
+  }, [years, monthsByYear, months, tree]);
+
+  const calcVarPct = (monthsObj) => {
+    if (!varMeta) return null;
+    const prevVal = varMeta.prevKeys.reduce((s, k) => s + (monthsObj?.[k] || 0), 0);
+    const currVal = varMeta.currKeys.reduce((s, k) => s + (monthsObj?.[k] || 0), 0);
+    if (prevVal === 0 && currVal === 0) return { label: '—', color: '#94a3b8' };
+    if (prevVal === 0) return { label: 'Nuevo', color: '#059669' };
+    const pct = ((currVal - prevVal) / prevVal) * 100;
+    return {
+      label: `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`,
+      color: pct >= 0 ? '#059669' : '#dc2626',
+      title: `${currVal.toLocaleString()} vs ${prevVal.toLocaleString()} (${varMeta.subtitle})`
+    };
+  };
+
+  const allYearsCollapsed = years.length > 0 && years.every(y => collapsedYears[y]);
+  const setAllYearsCollapsed = (collapse) => {
+    const next = {};
+    years.forEach(y => { next[y] = collapse; });
+    setCollapsedYears(next);
+  };
+
   const getCellColor = (val, max) => {
     if (!val || val === 0 || !max || max === 0) return 'transparent';
     const intensity = val / max;
@@ -274,6 +344,7 @@ const PivotTable = ({ data, totalCirugias }) => {
     const rowBg = isExpanded ? '#e2e8f0' : (level === 0 ? '#f8fafc' : level === 1 ? '#ffffff' : '#fcfcfc');
     const borderB = isExpanded ? '2px solid #cbd5e1' : '1px solid #e2e8f0';
     const textWeight = isExpanded ? 800 : (level === 0 ? 700 : level === 1 ? 600 : 400);
+    const varInfo = calcVarPct(node.months);
 
     return (
       <React.Fragment key={node.id}>
@@ -288,10 +359,11 @@ const PivotTable = ({ data, totalCirugias }) => {
           </td>
 
           {years.map(y => {
+            const isYCol = !!collapsedYears[y];
             const rowYearTotal = monthsByYear[y].reduce((sum, m) => sum + (node.months[m] || 0), 0);
             return (
               <React.Fragment key={y}>
-                {monthsByYear[y].map(m => {
+                {!isYCol && monthsByYear[y].map(m => {
                   const val = node.months[m] || 0;
                   return (
                     <td key={m} style={{ padding: '8px 12px', textAlign: 'right', fontSize: '0.85rem', color: '#0f172a', background: getCellColor(val, maxInRow), transition: 'all 0.2s' }}>
@@ -316,61 +388,133 @@ const PivotTable = ({ data, totalCirugias }) => {
           <td style={{ padding: '8px 12px', textAlign: 'right', fontWeight: 700, fontSize: '0.85rem', background: '#e2e8f0', color: '#0f172a' }}>
             {totalCirugias > 0 ? ((node.total / totalCirugias) * 100).toFixed(1) + '%' : '0%'}
           </td>
+          {varMeta && (
+            <td
+              title={varInfo?.title || ''}
+              style={{ padding: '8px 12px', textAlign: 'right', fontWeight: 800, fontSize: '0.82rem', background: '#f8fafc', color: varInfo?.color || '#64748b', borderLeft: '1px solid #cbd5e1', whiteSpace: 'nowrap' }}
+            >
+              {varInfo?.label || '—'}
+            </td>
+          )}
         </tr>
         {isExpanded && hasChildren && Object.entries(node.children).sort((a, b) => b[1].total - a[1].total).map(([cName, cNode]) => renderRow(cNode, cName, level + 1))}
       </React.Fragment>
     );
   };
 
+  const grandVarInfo = calcVarPct(tree.months);
+
   return (
-    <div style={{ overflow: 'auto', maxHeight: '600px', border: '1px solid #e2e8f0', borderRadius: '12px', boxShadow: '0 4px 6px rgba(0,0,0,0.05)', background: 'white' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-        <thead style={{ position: 'sticky', top: 0, zIndex: 20, background: '#1e40af', color: 'white' }}>
-          {/* Year Header Row */}
-          <tr>
-            <th rowSpan={2} style={{ padding: '12px', position: 'sticky', left: 0, zIndex: 30, background: '#1e40af', borderRight: '1px solid rgba(255,255,255,0.2)', borderBottom: '1px solid rgba(255,255,255,0.2)' }}>Familia / Intervención / Cirujano</th>
-            {years.map(y => (
-              <th key={y} colSpan={monthsByYear[y].length + 2} style={{ padding: '8px', textAlign: 'center', borderRight: '1px solid rgba(255,255,255,0.2)', borderBottom: '1px solid rgba(255,255,255,0.2)', fontWeight: 800 }}>{y}</th>
-            ))}
-            <th rowSpan={2} style={{ padding: '12px', textAlign: 'right', background: '#1e3a8a', borderBottom: '1px solid rgba(255,255,255,0.2)' }}>Total General</th>
-            <th rowSpan={2} style={{ padding: '12px', textAlign: 'right', background: '#172554', borderBottom: '1px solid rgba(255,255,255,0.2)' }}>% del Total</th>
-          </tr>
-          {/* Month Header Row */}
-          <tr>
-            {years.map(y => (
-              <React.Fragment key={y}>
-                {monthsByYear[y].map(m => (
-                  <th key={m} style={{ padding: '8px 12px', textAlign: 'right', whiteSpace: 'nowrap', fontSize: '0.85rem', background: '#2563eb', borderBottom: '1px solid rgba(255,255,255,0.2)' }}>{formatMonth(m).split(' ')[0]}</th>
-                ))}
-                <th style={{ padding: '8px 12px', textAlign: 'right', whiteSpace: 'nowrap', fontSize: '0.85rem', background: '#1e3a8a', borderRight: '1px solid rgba(255,255,255,0.2)', borderBottom: '1px solid rgba(255,255,255,0.2)' }}>Total {y}</th>
-                <th style={{ padding: '8px 12px', textAlign: 'right', whiteSpace: 'nowrap', fontSize: '0.85rem', background: '#172554', borderRight: '1px solid rgba(255,255,255,0.2)', borderBottom: '1px solid rgba(255,255,255,0.2)' }}>% {y}</th>
-              </React.Fragment>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {Object.entries(tree.children || {}).sort((a, b) => b[1].total - a[1].total).map(([name, node]) => renderRow(node, name, 0))}
-        </tbody>
-        <tfoot style={{ position: 'sticky', bottom: 0, background: '#f1f5f9', fontWeight: 800, zIndex: 20, boxShadow: '0 -2px 10px rgba(0,0,0,0.05)' }}>
-          <tr>
-            <td style={{ padding: '12px', position: 'sticky', left: 0, background: '#f1f5f9', borderRight: '1px solid #e2e8f0' }}>TOTAL GENERAL</td>
-            {years.map(y => {
-              const rowYearTotal = monthsByYear[y].reduce((sum, m) => sum + (tree.months?.[m] || 0), 0);
-              return (
-                <React.Fragment key={y}>
-                  {monthsByYear[y].map(m => (
-                    <td key={m} style={{ padding: '12px', textAlign: 'right' }}>{tree.months?.[m] || 0}</td>
-                  ))}
-                  <td style={{ padding: '12px', textAlign: 'right', background: '#e2e8f0', borderRight: '1px solid #cbd5e1' }}>{rowYearTotal}</td>
-                  <td style={{ padding: '12px', textAlign: 'right', background: '#e2e8f0', borderRight: '1px solid #cbd5e1' }}>100%</td>
-                </React.Fragment>
-              );
-            })}
-            <td style={{ padding: '12px', textAlign: 'right', background: '#e2e8f0' }}>{grandTotal}</td>
-            <td style={{ padding: '12px', textAlign: 'right', background: '#cbd5e1' }}>100%</td>
-          </tr>
-        </tfoot>
-      </table>
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
+        <div style={{ fontSize: '0.76rem', color: '#64748b', fontWeight: 600 }}>
+          {varMeta ? `Variación porcentual evaluada en período comparable: ${varMeta.subtitle}` : 'Seleccione al menos 2 períodos para ver variación %'}
+        </div>
+        <div style={{ display: 'inline-flex', background: '#f1f5f9', padding: '3px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+          <button
+            type="button"
+            onClick={() => setAllYearsCollapsed(false)}
+            style={{
+              padding: '4px 10px', borderRadius: '6px', border: 'none', cursor: 'pointer',
+              fontSize: '0.72rem', fontWeight: 700,
+              background: !allYearsCollapsed ? '#1e40af' : 'transparent',
+              color: !allYearsCollapsed ? 'white' : '#64748b', transition: '0.15s'
+            }}
+          >
+            Mensual
+          </button>
+          <button
+            type="button"
+            onClick={() => setAllYearsCollapsed(true)}
+            style={{
+              padding: '4px 10px', borderRadius: '6px', border: 'none', cursor: 'pointer',
+              fontSize: '0.72rem', fontWeight: 700,
+              background: allYearsCollapsed ? '#1e40af' : 'transparent',
+              color: allYearsCollapsed ? 'white' : '#64748b', transition: '0.15s'
+            }}
+          >
+            Colapsar por Año
+          </button>
+        </div>
+      </div>
+      <div style={{ overflow: 'auto', maxHeight: '600px', border: '1px solid #e2e8f0', borderRadius: '12px', boxShadow: '0 4px 6px rgba(0,0,0,0.05)', background: 'white' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+          <thead style={{ position: 'sticky', top: 0, zIndex: 20, background: '#1e40af', color: 'white' }}>
+            {/* Year Header Row */}
+            <tr>
+              <th rowSpan={2} style={{ padding: '12px', position: 'sticky', left: 0, zIndex: 30, background: '#1e40af', borderRight: '1px solid rgba(255,255,255,0.2)', borderBottom: '1px solid rgba(255,255,255,0.2)' }}>Familia / Intervención</th>
+              {years.map(y => {
+                const isYCol = !!collapsedYears[y];
+                return (
+                  <th
+                    key={y}
+                    colSpan={isYCol ? 2 : monthsByYear[y].length + 2}
+                    onClick={() => toggleYear(y)}
+                    title={isYCol ? `Clic para expandir meses de ${y}` : `Clic para colapsar meses de ${y}`}
+                    style={{ padding: '8px', textAlign: 'center', borderRight: '1px solid rgba(255,255,255,0.2)', borderBottom: '1px solid rgba(255,255,255,0.2)', fontWeight: 800, cursor: 'pointer', userSelect: 'none' }}
+                  >
+                    {isYCol ? `▸ ${y}` : `▾ ${y}`}
+                  </th>
+                );
+              })}
+              <th rowSpan={2} style={{ padding: '12px', textAlign: 'right', background: '#1e3a8a', borderBottom: '1px solid rgba(255,255,255,0.2)' }}>Total General</th>
+              <th rowSpan={2} style={{ padding: '12px', textAlign: 'right', background: '#172554', borderBottom: '1px solid rgba(255,255,255,0.2)' }}>% del Total</th>
+              {varMeta && (
+                <th rowSpan={2} style={{ padding: '10px 12px', textAlign: 'right', background: '#0f172a', borderLeft: '1px solid rgba(255,255,255,0.2)', borderBottom: '1px solid rgba(255,255,255,0.2)', whiteSpace: 'nowrap' }}>
+                  <div>Var. %</div>
+                  <div style={{ fontSize: '0.65rem', fontWeight: 600, opacity: 0.85 }}>{varMeta.subtitle}</div>
+                </th>
+              )}
+            </tr>
+            {/* Month Header Row */}
+            <tr>
+              {years.map(y => {
+                const isYCol = !!collapsedYears[y];
+                return (
+                  <React.Fragment key={y}>
+                    {!isYCol && monthsByYear[y].map(m => (
+                      <th key={m} style={{ padding: '8px 12px', textAlign: 'right', whiteSpace: 'nowrap', fontSize: '0.85rem', background: '#2563eb', borderBottom: '1px solid rgba(255,255,255,0.2)' }}>{formatMonth(m).split(' ')[0]}</th>
+                    ))}
+                    <th style={{ padding: '8px 12px', textAlign: 'right', whiteSpace: 'nowrap', fontSize: '0.85rem', background: '#1e3a8a', borderRight: '1px solid rgba(255,255,255,0.2)', borderBottom: '1px solid rgba(255,255,255,0.2)' }}>Total {y}</th>
+                    <th style={{ padding: '8px 12px', textAlign: 'right', whiteSpace: 'nowrap', fontSize: '0.85rem', background: '#172554', borderRight: '1px solid rgba(255,255,255,0.2)', borderBottom: '1px solid rgba(255,255,255,0.2)' }}>% {y}</th>
+                  </React.Fragment>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {Object.entries(tree.children || {}).sort((a, b) => b[1].total - a[1].total).map(([name, node]) => renderRow(node, name, 0))}
+          </tbody>
+          <tfoot style={{ position: 'sticky', bottom: 0, background: '#f1f5f9', fontWeight: 800, zIndex: 20, boxShadow: '0 -2px 10px rgba(0,0,0,0.05)' }}>
+            <tr>
+              <td style={{ padding: '12px', position: 'sticky', left: 0, background: '#f1f5f9', borderRight: '1px solid #e2e8f0' }}>TOTAL GENERAL</td>
+              {years.map(y => {
+                const isYCol = !!collapsedYears[y];
+                const rowYearTotal = monthsByYear[y].reduce((sum, m) => sum + (tree.months?.[m] || 0), 0);
+                return (
+                  <React.Fragment key={y}>
+                    {!isYCol && monthsByYear[y].map(m => (
+                      <td key={m} style={{ padding: '12px', textAlign: 'right' }}>{tree.months?.[m] || 0}</td>
+                    ))}
+                    <td style={{ padding: '12px', textAlign: 'right', background: '#e2e8f0', borderRight: '1px solid #cbd5e1' }}>{rowYearTotal}</td>
+                    <td style={{ padding: '12px', textAlign: 'right', background: '#e2e8f0', borderRight: '1px solid #cbd5e1' }}>100%</td>
+                  </React.Fragment>
+                );
+              })}
+              <td style={{ padding: '12px', textAlign: 'right', background: '#e2e8f0' }}>{grandTotal}</td>
+              <td style={{ padding: '12px', textAlign: 'right', background: '#cbd5e1' }}>100%</td>
+              {varMeta && (
+                <td
+                  title={grandVarInfo?.title || ''}
+                  style={{ padding: '12px', textAlign: 'right', background: '#e2e8f0', color: grandVarInfo?.color || '#0f172a', borderLeft: '1px solid #cbd5e1', whiteSpace: 'nowrap' }}
+                >
+                  {grandVarInfo?.label || '—'}
+                </td>
+              )}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
     </div>
   );
 };
@@ -435,8 +579,98 @@ const PivotTableTabla = ({ data }) => {
       mByYear[y] = sortedMonths.filter(m => m.startsWith(y));
     });
 
-    return { tree: t, months: sortedMonths, grandTotal: t.total, years: uniqueYears, monthsByYear: mByYear };
+    const mShort = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    const fmtM = (mm) => mShort[parseInt(mm, 10) - 1] || mm;
+
+    let vMeta = { mode: 'none', label: 'Var %', prevKeys: [], currKeys: [], prevLabel: '', currLabel: '' };
+    if (uniqueYears.length >= 2) {
+      const currY = uniqueYears[uniqueYears.length - 1];
+      const prevY = uniqueYears[uniqueYears.length - 2];
+      let currMonths = [...mByYear[currY]];
+      if (currMonths.length >= 2) {
+        const lastM = currMonths[currMonths.length - 1];
+        const prevSlice = currMonths.slice(0, -1);
+        const avgPrev = prevSlice.reduce((s, mk) => s + (t.months[mk] || 0), 0) / prevSlice.length;
+        if ((t.months[lastM] || 0) < avgPrev * 0.30) {
+          currMonths = prevSlice;
+        }
+      }
+      const prevMSet = new Set(mByYear[prevY].map(m => m.substring(5, 7)));
+      const sharedMM = currMonths.map(m => m.substring(5, 7)).filter(mm => prevMSet.has(mm));
+      if (sharedMM.length > 0) {
+        const rangeStr = sharedMM.length === 1 ? fmtM(sharedMM[0]) : `${fmtM(sharedMM[0])}-${fmtM(sharedMM[sharedMM.length - 1])}`;
+        vMeta = {
+          mode: 'yoy',
+          label: `${rangeStr} ${prevY.slice(2)} vs ${currY.slice(2)}`,
+          prevKeys: sharedMM.map(mm => `${prevY}-${mm}`),
+          currKeys: sharedMM.map(mm => `${currY}-${mm}`),
+          prevLabel: `${prevY} (${rangeStr})`,
+          currLabel: `${currY} (${rangeStr})`,
+        };
+      }
+    } else if (sortedMonths.length >= 2) {
+      let usable = [...sortedMonths];
+      if (usable.length >= 3) {
+        const lastM = usable[usable.length - 1];
+        const prevM = usable[usable.length - 2];
+        if ((t.months[lastM] || 0) < (t.months[prevM] || 0) * 0.30) {
+          usable = usable.slice(0, -1);
+        }
+      }
+      const prevK = usable[usable.length - 2];
+      const currK = usable[usable.length - 1];
+      const pLbl = `${fmtM(prevK.substring(5, 7))} ${prevK.substring(2, 4)}`;
+      const cLbl = `${fmtM(currK.substring(5, 7))} ${currK.substring(2, 4)}`;
+      vMeta = {
+        mode: 'mom',
+        label: `${pLbl} vs ${cLbl}`,
+        prevKeys: [prevK],
+        currKeys: [currK],
+        prevLabel: pLbl,
+        currLabel: cLbl,
+      };
+    }
+
+    return { tree: t, months: sortedMonths, grandTotal: t.total, years: uniqueYears, monthsByYear: mByYear, varMeta: vMeta };
   }, [data]);
+
+  const calcVar = (monthsObj) => {
+    if (varMeta.mode === 'none') return { pct: null, prev: 0, curr: 0 };
+    const prev = varMeta.prevKeys.reduce((s, k) => s + (monthsObj?.[k] || 0), 0);
+    const curr = varMeta.currKeys.reduce((s, k) => s + (monthsObj?.[k] || 0), 0);
+    if (prev === 0 && curr === 0) return { pct: null, prev, curr };
+    if (prev === 0) return { pct: 100, prev, curr };
+    return { pct: ((curr - prev) / prev) * 100, prev, curr };
+  };
+
+  const allYearsCollapsed = years.length > 0 && years.every(y => collapsedYears[y]);
+  const toggleAllYears = () => {
+    const next = {};
+    years.forEach(y => { next[y] = !allYearsCollapsed; });
+    setCollapsedYears(next);
+  };
+
+  const renderVarCell = (monthsObj, isFooter = false) => {
+    const { pct, prev, curr } = calcVar(monthsObj);
+    const bg = isFooter ? '#e2e8f0' : '#f8fafc';
+    if (pct === null) {
+      return (
+        <td style={{ padding: isFooter ? '12px' : '8px 12px', textAlign: 'right', fontSize: '0.82rem', color: '#94a3b8', background: bg, borderLeft: '1px solid #cbd5e1', whiteSpace: 'nowrap' }}>
+          —
+        </td>
+      );
+    }
+    const isPos = pct >= 0;
+    const color = isPos ? '#059669' : '#dc2626';
+    return (
+      <td
+        title={`${varMeta.prevLabel}: ${prev} → ${varMeta.currLabel}: ${curr}`}
+        style={{ padding: isFooter ? '12px' : '8px 12px', textAlign: 'right', fontSize: '0.82rem', fontWeight: 800, color, background: bg, borderLeft: '1px solid #cbd5e1', whiteSpace: 'nowrap' }}
+      >
+        {isPos ? '↑ +' : '↓ '}{pct.toFixed(1)}%
+      </td>
+    );
+  };
 
   const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
   const formatMonth = (mk) => monthNames[parseInt(mk.split('-')[1]) - 1];
@@ -5478,7 +5712,7 @@ export default function SurgicalDashboard({ onBack }) {
                           </div>
                           <div>
                             <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800, color: '#0f172a' }}>
-                              Despliegue Detallado de Producción (Matriz Dinámica por Familia / Intervención / Cirujano)
+                              Despliegue Detallado de Producción (Matriz Dinámica por Familia / Intervención)
                             </h4>
                             <p style={{ margin: '2px 0 0 0', fontSize: '0.75rem', color: '#64748b' }}>
                               {showPivotTable ? 'Haz clic para plegar la matriz' : 'Haz clic para desplegar la tabla analítica completa con aperturas mensuales e históricas'}
