@@ -225,6 +225,7 @@ async function fetchFromODBC() {
     const mappedRecords = rawResults.map((r, i) => ({
       id: `DAU-${r.E239644 || i}`,
       fecha_admision: r.E239381 ? new Date(r.E239381).toISOString().split('T')[0] : null,
+      fecha_cierre_final: r.E245080 ? new Date(r.E245080).toISOString().split('T')[0] : null,
       year: r.E239381 ? new Date(r.E239381).getFullYear() : null,
       month: r.E239381 ? new Date(r.E239381).getMonth() + 1 : null,
       estado_atencion: r.E239382 || 'Atendido',
@@ -252,6 +253,8 @@ async function fetchFromODBC() {
       total_registros: mappedRecords.length,
       records: mappedRecords
     };
+    
+    
 
     const jsonBuffer = Buffer.from(JSON.stringify(payload), 'utf-8');
     fs.writeFileSync(outputFilePath, jsonBuffer);
