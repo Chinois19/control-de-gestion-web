@@ -114,9 +114,17 @@ function normalizeRceRecordKeys(r, includeTeleEquiv) {
   const exact = `${t}|${a}`;
   const keys = [exact];
 
-  // Consultoría Salud Mental: en RCE viene con sufijo '- UNIPROFESIONAL', '- DOS O MAS PROFESIONALES', etc.
+  // Consultoría y Teleconsultoría Salud Mental: en RCE vienen con sufijo '- UNIPROFESIONAL', '- DOS O MAS PROFESIONALES', etc.
   if (t === 'SALUD MENTAL ESPECIALIDAD' && a.startsWith('CONSULTORIA DE SALUD MENTAL ESPECIALIDAD OTORGADA')) {
     const base = 'SALUD MENTAL ESPECIALIDAD|CONSULTORIA DE SALUD MENTAL ESPECIALIDAD OTORGADA';
+    if (!keys.includes(base)) keys.push(base);
+  }
+  if (t === 'SALUD MENTAL ESPECIALIDAD' && a.startsWith('TELECONSULTORIA DE SALUD MENTAL ESPECIALIDAD OTORGADA')) {
+    const base = 'SALUD MENTAL ESPECIALIDAD|TELECONSULTORIA DE SALUD MENTAL ESPECIALIDAD OTORGADA';
+    if (!keys.includes(base)) keys.push(base);
+  }
+  if (t === 'SALUD MENTAL ESPECIALIDAD' && a.startsWith('CONSULTA NUEVA SALUD MENTAL (INGRESO)')) {
+    const base = 'SALUD MENTAL ESPECIALIDAD|CONSULTA NUEVA SALUD MENTAL (INGRESO)';
     if (!keys.includes(base)) keys.push(base);
   }
   // Enlace SM: en Glosario dice 'SALUD MENTAL ESPECIALDIAD/ENLACE' (typo en Excel Glosario)
@@ -132,6 +140,35 @@ function normalizeRceRecordKeys(r, includeTeleEquiv) {
       keys.push('TELEMEDICINA NUEVA|TELEINTERCONSULTA SINCRONICA NUEVA');
     }
   }
+  // Control Programa VIH/SIDA y Control Ambulatorio Cuidados Paliativos -> imputar a CONSULTA Y CONTROL|CONTROL (#2)
+  if (
+    (t === 'CONSULTA Y CONTROL' && a === 'CONTROL PROGRAMA VIH/SIDA') ||
+    (t === 'CUIDADOS PALIATIVOS NIVEL HOSPITALARIO' && a.startsWith('ATENCION AMBULATORIA - CONTROL DE SEGUIMIENTO'))
+  ) {
+    keys.push('CONSULTA Y CONTROL|CONTROL');
+  }
+  // Controles remotos SM por llamada telefónica -> imputar a ATENCION TELEFONICA - CONTROL (#115)
+  if (t === 'CONTROLES DE SALUD MENTAL REMOTOS (APS Y ESPECIALIDAD)' && a === 'CONTROL SALUD MENTAL - LLAMADA TELEFONICA') {
+    keys.push('ATENCION TELEFONICA - CONTROL|ATENCION TELEFONICA - CONTROL');
+  }
+  // Gestión remota abreviada (Telesalud: recetas, licencias, exámenes, certificados) -> imputar a TELECONSULTA ABREVIADA (#117/#118)
+  if (t === 'ACTIVIDADES DE ATENCION DE SALUD REMOTA' && a.startsWith('GESTION REMOTA ABREVIADA')) {
+    keys.push('CONSULTA ABREVIADA POR ATENCION REMOTA|TELECONSULTA ABREVIADA');
+  }
+  // Consulta médica remota por llamada telefónica -> imputar a ATENCION TELEFONICA - CONTROL (#115)
+  if (t === 'ACTIVIDADES DE ATENCION DE SALUD REMOTA' && a.startsWith('CONSULTA MEDICA REMOTA')) {
+    keys.push('ATENCION TELEFONICA - CONTROL|ATENCION TELEFONICA - CONTROL');
+  }
+  // Visitas Domiciliarias -> imputar a clave base VISITA DOMICILIARIA y Visita Integral SM (#67/#53)
+  if (t === 'VISITAS OTRAS INTEGRALES' && a.startsWith('VISITA INTEGRAL DE SALUD MENTAL')) {
+    keys.push('VISITAS OTRAS INTEGRALES|VISITAS INTEGRALES SEGUN CORRESPONDA:');
+  }
+  if (
+    (t === 'CONTROLES DE ESPECIALIDAD RESUELTAS POR VISITAS DOMICILIARIAS' && a === 'CONTROL DE ESPECIALIDAD RESUELTO EN VISITA DOMICILIARIA') ||
+    (t === 'CUIDADOS PALIATIVOS NIVEL HOSPITALARIO' && a === 'VISITA DOMICILIARIA NIVEL SECUNDARIO - CONSULTA CONTROL')
+  ) {
+    keys.push('VISITAS DOMICILIARIAS|VISITA DOMICILIARIA');
+  }
   return keys;
 }
 
@@ -145,16 +182,16 @@ function classifyAct(act) {
 
 const ESTADO_META = {
   HOMOLOGADA: { label: 'Evaluable en RCE', color: '#059669', bg: '#d1fae5', border: '#6ee7b7' },
-  SIN_RCE:    { label: 'Sin RCE Especialistas', color: '#b45309', bg: '#fef3c7', border: '#fcd34d' },
-  SIN_GLOSA:  { label: 'Sin Glosa en Glosario', color: '#dc2626', bg: '#fee2e2', border: '#fca5a5' },
-  NR:         { label: 'No Requiere Rendimiento (NR)', color: '#4f46e5', bg: '#e0e7ff', border: '#a5b4fc' },
+  SIN_RCE: { label: 'Sin RCE Especialistas', color: '#b45309', bg: '#fef3c7', border: '#fcd34d' },
+  SIN_GLOSA: { label: 'Sin Glosa en Glosario', color: '#dc2626', bg: '#fee2e2', border: '#fca5a5' },
+  NR: { label: 'No Requiere Rendimiento (NR)', color: '#4f46e5', bg: '#e0e7ff', border: '#a5b4fc' },
 };
 
 function semaforoColor(pct) {
   if (pct === null || pct === undefined) return { color: '#64748b', bg: '#f1f5f9', label: 'Sin meta' };
   if (pct >= 100) return { color: '#059669', bg: '#d1fae5', label: 'Cumple (≥100%)' };
-  if (pct >= 80)  return { color: '#0284c7', bg: '#e0f2fe', label: 'En rango (80-99%)' };
-  if (pct >= 50)  return { color: '#d97706', bg: '#fef3c7', label: 'Bajo (50-79%)' };
+  if (pct >= 80) return { color: '#0284c7', bg: '#e0f2fe', label: 'En rango (80-99%)' };
+  if (pct >= 50) return { color: '#d97706', bg: '#fef3c7', label: 'Bajo (50-79%)' };
   return { color: '#dc2626', bg: '#fee2e2', label: 'Crítico (<50%)' };
 }
 
@@ -398,9 +435,9 @@ export default function EvaluacionProgramacionMedica({
         if (!ex) continue;
         const cat = /GASTRODUODENOSCOP|ESOFAGOSCOP|18-01-001/.test(ex) ? 'ENDO_144'
           : /COLONOSCO|SIGMOIDOSCOP|18-01-006|18-01-007/.test(ex) ? 'ENDO_146'
-          : /CISTOSCOP|URETROCISTOSCOP|URETROSCOP|19-01-003|19-01-002/.test(ex) ? 'ENDO_149'
-          : /BIOPSIA PROSTAT|19-01-005/.test(ex) ? 'ENDO_182'
-          : null;
+            : /CISTOSCOP|URETROCISTOSCOP|URETROSCOP|19-01-003|19-01-002/.test(ex) ? 'ENDO_149'
+              : /BIOPSIA PROSTAT|19-01-005/.test(ex) ? 'ENDO_182'
+                : null;
         if (cat) items.push({ cat, tokens, ym: f.slice(0, 7) });
       }
     }
@@ -436,8 +473,8 @@ export default function EvaluacionProgramacionMedica({
         if (!ex) continue;
         const cat = /OBSTETRIC|04-04-002|EMBARAZO|TRANSLUCENCIA|PERFIL BIOFISICO/.test(ex) ? 'US_OBST'
           : /DOPPLER/.test(ex) ? 'US_DOPPLER'
-          : /PORTATIL/.test(ex) ? 'US_PORTATIL'
-          : 'US_GEN';
+            : /PORTATIL/.test(ex) ? 'US_PORTATIL'
+              : 'US_GEN';
         items.push({ cat, tokens, ym: f.slice(0, 7) });
       }
     }
@@ -517,6 +554,51 @@ export default function EvaluacionProgramacionMedica({
     }
     if (!m.has('CONSULTA ABREVIADA POR ATENCION REMOTA|TELECONSULTA ABREVIADA')) {
       m.set('CONSULTA ABREVIADA POR ATENCION REMOTA|TELECONSULTA ABREVIADA', ['[#117] Contacto telefónico: Consulta Abreviada']);
+    }
+    if (!m.has('TELEMEDICINA ASINCRONICA|TELEINTERCONSULTA ASINCRONICA')) {
+      m.set('TELEMEDICINA ASINCRONICA|TELEINTERCONSULTA ASINCRONICA', [
+        '[#110] Telemedicina Nueva (Teleinterconsulta asincrónica)',
+        '[#111] Telemedicina control (Teleinterconsulta asincrónica)',
+      ]);
+    }
+    if (!m.has('CONSULTA Y CONTROL|CONTROL PROGRAMA VIH/SIDA')) {
+      m.set('CONSULTA Y CONTROL|CONTROL PROGRAMA VIH/SIDA', ['[#2] Consulta Control de especialidad Presencial']);
+    }
+    if (!m.has('CUIDADOS PALIATIVOS NIVEL HOSPITALARIO|ATENCION AMBULATORIA - CONTROL DE SEGUIMIENTO - ATENCIONES A PERSONAS ONCOLOGICAS')) {
+      m.set('CUIDADOS PALIATIVOS NIVEL HOSPITALARIO|ATENCION AMBULATORIA - CONTROL DE SEGUIMIENTO - ATENCIONES A PERSONAS ONCOLOGICAS', ['[#2] Consulta Control de especialidad Presencial']);
+    }
+    if (!m.has('SALUD MENTAL ESPECIALIDAD|TELECONSULTORIA DE SALUD MENTAL ESPECIALIDAD OTORGADA')) {
+      m.set('SALUD MENTAL ESPECIALIDAD|TELECONSULTORIA DE SALUD MENTAL ESPECIALIDAD OTORGADA', ['[#105] Teleconsultoria Salud Mental']);
+    }
+    if (!m.has('SALUD MENTAL ESPECIALIDAD/ENLACE|INTERVENCION EN CRISIS')) {
+      m.set('SALUD MENTAL ESPECIALIDAD/ENLACE|INTERVENCION EN CRISIS', ['[#236] Intervención en Crisis']);
+    }
+    if (!m.has('SALUD MENTAL ESPECIALIDAD/ENLACE|DERIVACION ASISTIDA')) {
+      m.set('SALUD MENTAL ESPECIALIDAD/ENLACE|DERIVACION ASISTIDA', ['[#221] Derivación Asistida SM']);
+    }
+    if (!m.has('SALUD MENTAL ESPECIALIDAD/ENLACE|INTERVENCION FAMILIAR')) {
+      m.set('SALUD MENTAL ESPECIALIDAD/ENLACE|INTERVENCION FAMILIAR', ['[#65] Intervención Familiar Hospital de Día y UHCIP (SM)']);
+    }
+    if (!m.has('CONTROLES DE SALUD MENTAL REMOTOS (APS Y ESPECIALIDAD)|CONTROL SALUD MENTAL - LLAMADA TELEFONICA')) {
+      m.set('CONTROLES DE SALUD MENTAL REMOTOS (APS Y ESPECIALIDAD)|CONTROL SALUD MENTAL - LLAMADA TELEFONICA', ['[#115] Contacto telefónico: Consulta Control']);
+    }
+    if (!m.has('CONTROLES DE SALUD MENTAL REMOTOS (APS Y ESPECIALIDAD)|CONTROL SALUD MENTAL - VIDEO LLAMADA')) {
+      m.set('CONTROLES DE SALUD MENTAL REMOTOS (APS Y ESPECIALIDAD)|CONTROL SALUD MENTAL - VIDEO LLAMADA', ['[#254] Teleconsulta Control Salud Mental', '[#118] Teleconsulta abreviada (Videollamada)']);
+    }
+    if (!m.has('ACCIONES REMOTAS DE SALUD MENTAL (APS Y ESPECIALIDAD)|A) LLAMADA TELEFONICA')) {
+      m.set('ACCIONES REMOTAS DE SALUD MENTAL (APS Y ESPECIALIDAD)|A) LLAMADA TELEFONICA', ['[#52] Rescate no presencial (SM)', '[#117] Contacto telefónico: Consulta Abreviada']);
+    }
+    if (!m.has('CONTROLES DE ESPECIALIDAD RESUELTAS POR VISITAS DOMICILIARIAS|CONTROL DE ESPECIALIDAD RESUELTO EN VISITA DOMICILIARIA')) {
+      m.set('CONTROLES DE ESPECIALIDAD RESUELTAS POR VISITAS DOMICILIARIAS|CONTROL DE ESPECIALIDAD RESUELTO EN VISITA DOMICILIARIA', ['[#13] Visita Domiciliaria']);
+    }
+    if (!m.has('CUIDADOS PALIATIVOS NIVEL HOSPITALARIO|VISITA DOMICILIARIA NIVEL SECUNDARIO - CONSULTA CONTROL')) {
+      m.set('CUIDADOS PALIATIVOS NIVEL HOSPITALARIO|VISITA DOMICILIARIA NIVEL SECUNDARIO - CONSULTA CONTROL', ['[#13] Visita Domiciliaria']);
+    }
+    if (!m.has('VISITAS OTRAS INTEGRALES|VISITA INTEGRAL DE SALUD MENTAL - A DOMICILIO (DOS O MAS PROFESIONALES)')) {
+      m.set('VISITAS OTRAS INTEGRALES|VISITA INTEGRAL DE SALUD MENTAL - A DOMICILIO (DOS O MAS PROFESIONALES)', ['[#53] Visita Integral de Salud Mental (SM)', '[#67] Visita Integral de Salud Mental Hospital de Día y UHCIP (SM)']);
+    }
+    if (!m.has('SALUD MENTAL ESPECIALIDAD|CONSULTA NUEVA SALUD MENTAL (INGRESO)')) {
+      m.set('SALUD MENTAL ESPECIALIDAD|CONSULTA NUEVA SALUD MENTAL (INGRESO)', ['[#66] Consulta Ingreso Equipo de Salud Mental']);
     }
     return m;
   }, [catalogoActividades]);
@@ -703,9 +785,9 @@ export default function EvaluacionProgramacionMedica({
           const actN = norm(a.actividad || '');
           const usCat = (String(a.id) === '188' || actN.includes('ECOGRAFIA OBSTETRICA')) ? 'US_OBST'
             : (['292', '319', '366'].includes(String(a.id)) || (actN.includes('ULTRASONOGRAFIA') && actN.includes('DOPPLER'))) ? 'US_DOPPLER'
-            : (['294', '373'].includes(String(a.id)) || (actN.includes('ULTRASONOGRAFIA') && actN.includes('PORTATIL'))) ? 'US_PORTATIL'
-            : (['291', '318', '314'].includes(String(a.id)) || (actN.includes('ULTRASONOGRAFIA') && !actN.includes('INTRAOPERATORIA'))) ? 'US_GEN'
-            : null;
+              : (['294', '373'].includes(String(a.id)) || (actN.includes('ULTRASONOGRAFIA') && actN.includes('PORTATIL'))) ? 'US_PORTATIL'
+                : (['291', '318', '314'].includes(String(a.id)) || (actN.includes('ULTRASONOGRAFIA') && !actN.includes('INTRAOPERATORIA'))) ? 'US_GEN'
+                  : null;
           const US_EXAM_DESC = {
             US_OBST: 'Ecografía Obstétrica (04-04-002 / Obstetricia)',
             US_DOPPLER: 'Ultrasonografía Doppler (US)',
@@ -717,10 +799,10 @@ export default function EvaluacionProgramacionMedica({
           const basePabCat = actN.startsWith('PABELLON CIRUGIA')
             ? (actN.includes('URGENCIA') ? 'PAB_URG'
               : actN.includes('OBSTETRICA') ? 'PAB_OBST'
-              : actN.includes('MENOR') ? 'PAB_MENOR'
-              : actN.includes('AMBULATORIA') ? 'PAB_CMA'
-              : actN.includes('MAYOR') ? 'PAB_MAYOR'
-              : null)
+                : actN.includes('MENOR') ? 'PAB_MENOR'
+                  : actN.includes('AMBULATORIA') ? 'PAB_CMA'
+                    : actN.includes('MAYOR') ? 'PAB_MAYOR'
+                      : null)
             : null;
           const pabCat = basePabCat ? (isSegundoCirujano ? `${basePabCat}_23` : basePabCat) : null;
           if (pabCat) matchedPabCatsForProf.add(pabCat);
@@ -729,11 +811,14 @@ export default function EvaluacionProgramacionMedica({
           const isVisitaSalaNoSM = /visita a sala hospitalizado/i.test(a.actividad || '') && !isPsiquiatria;
           const isContactoTelControl = actN.includes('CONTACTO TELEFONICO: CONSULTA CONTROL') || String(a.id) === '115';
           const isContactoTelAbreviada = actN.includes('CONTACTO TELEFONICO: CONSULTA ABREVIADA') || String(a.id) === '117';
+          const isTeleAsinc = ['110', '111'].includes(String(a.id)) || actN.includes('TELEINTERCONSULTA ASINCRONICA');
+          const isTeleConsultSM = String(a.id) === '105' || actN.includes('TELECONSULTORIA SALUD MENTAL');
+          const isIngresoSM66 = String(a.id) === '66' || actN.includes('CONSULTA INGRESO EQUIPO DE SALUD MENTAL');
           const endoCat = (String(a.id) === '144' || actN.includes('GASTRODUODENOSCOPIA')) ? 'ENDO_144'
             : (String(a.id) === '146' || actN.includes('COLONOSCOPIA')) ? 'ENDO_146'
-            : (String(a.id) === '149' || actN.includes('CISTOSCOPIA')) ? 'ENDO_149'
-            : (String(a.id) === '182' || actN.includes('BIOPSIA DE PROSTATA')) ? 'ENDO_182'
-            : null;
+              : (String(a.id) === '149' || actN.includes('CISTOSCOPIA')) ? 'ENDO_149'
+                : (String(a.id) === '182' || actN.includes('BIOPSIA DE PROSTATA')) ? 'ENDO_182'
+                  : null;
           const ENDO_EXAM_DESC = {
             ENDO_144: '18-01-001 Gastroduodenoscopía (Incluye esofagoscopia)',
             ENDO_146: '18-01-006 Colonoscoía Larga (Incluye sigmoidoscopía y colonoscopía izquierda)',
@@ -742,57 +827,91 @@ export default function EvaluacionProgramacionMedica({
           };
           const effectiveGlosa = pabCat
             ? {
-                ...(a.glosa || {}),
-                tipoActRCE: 'Libro de Pabellón Electrónico',
-                subActRCE: a.actividad,
-                actRCE: a.actividad,
-              }
+              ...(a.glosa || {}),
+              tipoActRCE: 'Libro de Pabellón Electrónico',
+              subActRCE: a.actividad,
+              actRCE: a.actividad,
+            }
             : isContactoTelControl
               ? {
-                  ...(a.glosa || {}),
-                  tipoActRCE: 'ATENCION TELEFONICA - CONTROL',
-                  subActRCE: 'ATENCION TELEFONICA - CONTROL',
-                  actRCE: 'ATENCION TELEFONICA - CONTROL',
-                  estadoHomologacion: 'HOMOLOGADA',
-                }
+                ...(a.glosa || {}),
+                tipoActRCE: 'ATENCION TELEFONICA - CONTROL',
+                subActRCE: 'ATENCION TELEFONICA - CONTROL',
+                actRCE: 'ATENCION TELEFONICA - CONTROL',
+                estadoHomologacion: 'HOMOLOGADA',
+              }
               : isContactoTelAbreviada
                 ? {
-                    ...(a.glosa || {}),
-                    tipoActRCE: 'CONSULTA ABREVIADA POR ATENCION REMOTA',
-                    subActRCE: 'TELECONSULTA ABREVIADA',
-                    actRCE: 'TELECONSULTA ABREVIADA',
-                    estadoHomologacion: 'HOMOLOGADA',
-                  }
+                  ...(a.glosa || {}),
+                  tipoActRCE: 'CONSULTA ABREVIADA POR ATENCION REMOTA',
+                  subActRCE: 'TELECONSULTA ABREVIADA',
+                  actRCE: 'TELECONSULTA ABREVIADA',
+                  estadoHomologacion: 'HOMOLOGADA',
+                }
                 : endoCat
                   ? {
-                      ...(a.glosa || {}),
-                      tipoActRCE: 'REDCap Procedimientos Endoscópicos',
-                      subActRCE: ENDO_EXAM_DESC[endoCat],
-                      actRCE: ENDO_EXAM_DESC[endoCat],
-                      estadoHomologacion: 'HOMOLOGADA',
-                    }
+                    ...(a.glosa || {}),
+                    tipoActRCE: 'REDCap Procedimientos Endoscópicos',
+                    subActRCE: ENDO_EXAM_DESC[endoCat],
+                    actRCE: ENDO_EXAM_DESC[endoCat],
+                    estadoHomologacion: 'HOMOLOGADA',
+                  }
                   : usCat
                     ? {
+                      ...(a.glosa || {}),
+                      tipoActRCE: 'REDCap Ecografías',
+                      subActRCE: US_EXAM_DESC[usCat],
+                      actRCE: US_EXAM_DESC[usCat],
+                      estadoHomologacion: 'HOMOLOGADA',
+                    }
+                    : isIngresoSM66
+                      ? {
                         ...(a.glosa || {}),
-                        tipoActRCE: 'REDCap Ecografías',
-                        subActRCE: US_EXAM_DESC[usCat],
-                        actRCE: US_EXAM_DESC[usCat],
+                        tipoActRCE: 'SALUD MENTAL ESPECIALIDAD',
+                        subActRCE: 'CONSULTA NUEVA SALUD MENTAL (INGRESO)',
+                        actRCE: 'CONSULTA NUEVA SALUD MENTAL (INGRESO)',
                         estadoHomologacion: 'HOMOLOGADA',
                       }
-                    : isVisitaSalaNoSM
-              ? {
-                  ...(a.glosa || {}),
-                  tipoActRCE: 'ATENCION A HOSPITALIZADOS',
-                  subActRCE: 'ATENCION ESPECIALISTA EN SALA',
-                  actRCE: 'ATENCION ESPECIALISTA EN SALA',
-                }
-              : a.glosa;
-          const estado = (isImagenologiaEco || pabCat || endoCat) ? 'HOMOLOGADA' : (isGestionCasosNoSM ? 'SIN_RCE' : classifyAct(a));
+                      : isTeleConsultSM
+                        ? {
+                          ...(a.glosa || {}),
+                          tipoActRCE: 'SALUD MENTAL ESPECIALIDAD',
+                          subActRCE: 'TELECONSULTORIA DE SALUD MENTAL ESPECIALIDAD OTORGADA',
+                          actRCE: 'TELECONSULTORIA DE SALUD MENTAL ESPECIALIDAD OTORGADA',
+                          estadoHomologacion: 'HOMOLOGADA',
+                        }
+                        : isTeleAsinc
+                          ? {
+                            ...(a.glosa || {}),
+                            tipoActRCE: 'TELEMEDICINA ASINCRONICA',
+                            subActRCE: 'TELEINTERCONSULTA ASINCRONICA',
+                            actRCE: 'TELEINTERCONSULTA ASINCRONICA',
+                            estadoHomologacion: 'HOMOLOGADA',
+                          }
+                          : isVisitaSalaNoSM
+                            ? {
+                              ...(a.glosa || {}),
+                              tipoActRCE: 'ATENCION A HOSPITALIZADOS',
+                              subActRCE: 'ATENCION ESPECIALISTA EN SALA',
+                              actRCE: 'ATENCION ESPECIALISTA EN SALA',
+                            }
+                            : a.glosa;
+          const estado = (isImagenologiaEco || pabCat || endoCat || isTeleAsinc || isTeleConsultSM || isIngresoSM66 || isContactoTelControl || isContactoTelAbreviada) ? 'HOMOLOGADA' : (isGestionCasosNoSM ? 'SIN_RCE' : classifyAct(a));
           if (filterEstados.length > 0 && !filterEstados.includes(estado)) continue;
 
           const rk = isGestionCasosNoSM
             ? null
-            : (isVisitaSalaNoSM ? 'ATENCION A HOSPITALIZADOS|ATENCION ESPECIALISTA EN SALA' : getActRceKey(a));
+            : isIngresoSM66
+              ? 'SALUD MENTAL ESPECIALIDAD|CONSULTA NUEVA SALUD MENTAL (INGRESO)'
+              : isTeleConsultSM
+                ? 'SALUD MENTAL ESPECIALIDAD|TELECONSULTORIA DE SALUD MENTAL ESPECIALIDAD OTORGADA'
+                : isTeleAsinc
+                  ? 'TELEMEDICINA ASINCRONICA|TELEINTERCONSULTA ASINCRONICA'
+                  : isContactoTelControl
+                    ? 'ATENCION TELEFONICA - CONTROL|ATENCION TELEFONICA - CONTROL'
+                    : isContactoTelAbreviada
+                      ? 'CONSULTA ABREVIADA POR ATENCION REMOTA|TELECONSULTA ABREVIADA'
+                      : (isVisitaSalaNoSM ? 'ATENCION A HOSPITALIZADOS|ATENCION ESPECIALISTA EN SALA' : getActRceKey(a));
           const metaAnual = (a.prod1Sem || 0) + (a.prod2Sem || 0);
           const metaPeriodo = getMetaBase(a);
           const metaEval = Math.round(metaPeriodo * factorDevengado);
@@ -956,7 +1075,16 @@ export default function EvaluacionProgramacionMedica({
               (includeTeleEquiv && x.exactKey === 'TELEMEDICINA CONTROL|TELECONSULTA CONTROL' && matchedRceKeysForProf.has('TELEMEDICINA CONTROL|TELEINTERCONSULTA SINCRONICA CONTROL')) ||
               (includeTeleEquiv && x.exactKey === 'TELEMEDICINA NUEVA|TELECONSULTA NUEVA' && matchedRceKeysForProf.has('TELEMEDICINA NUEVA|TELEINTERCONSULTA SINCRONICA NUEVA')) ||
               (x.exactKey.startsWith('SALUD MENTAL ESPECIALIDAD|CONSULTORIA DE SALUD MENTAL ESPECIALIDAD OTORGADA') && matchedRceKeysForProf.has('SALUD MENTAL ESPECIALIDAD|CONSULTORIA DE SALUD MENTAL ESPECIALIDAD OTORGADA')) ||
-              (x.exactKey.startsWith('SALUD MENTAL ESPECIALIDAD/ENLACE|') && matchedRceKeysForProf.has(x.exactKey.replace('ESPECIALIDAD/ENLACE', 'ESPECIALDIAD/ENLACE')))
+              (x.exactKey.startsWith('SALUD MENTAL ESPECIALIDAD|TELECONSULTORIA DE SALUD MENTAL ESPECIALIDAD OTORGADA') && matchedRceKeysForProf.has('SALUD MENTAL ESPECIALIDAD|TELECONSULTORIA DE SALUD MENTAL ESPECIALIDAD OTORGADA')) ||
+              (x.exactKey.startsWith('SALUD MENTAL ESPECIALIDAD|CONSULTA NUEVA SALUD MENTAL (INGRESO)') && matchedRceKeysForProf.has('SALUD MENTAL ESPECIALIDAD|CONSULTA NUEVA SALUD MENTAL (INGRESO)')) ||
+              (x.exactKey.startsWith('SALUD MENTAL ESPECIALIDAD/ENLACE|') && matchedRceKeysForProf.has(x.exactKey.replace('ESPECIALIDAD/ENLACE', 'ESPECIALDIAD/ENLACE'))) ||
+              (x.exactKey === 'CONSULTA Y CONTROL|CONTROL PROGRAMA VIH/SIDA' && matchedRceKeysForProf.has('CONSULTA Y CONTROL|CONTROL')) ||
+              (x.exactKey.startsWith('CUIDADOS PALIATIVOS NIVEL HOSPITALARIO|ATENCION AMBULATORIA - CONTROL DE SEGUIMIENTO') && matchedRceKeysForProf.has('CONSULTA Y CONTROL|CONTROL')) ||
+              (x.exactKey === 'CONTROLES DE SALUD MENTAL REMOTOS (APS Y ESPECIALIDAD)|CONTROL SALUD MENTAL - LLAMADA TELEFONICA' && matchedRceKeysForProf.has('ATENCION TELEFONICA - CONTROL|ATENCION TELEFONICA - CONTROL')) ||
+              (x.exactKey.startsWith('ACTIVIDADES DE ATENCION DE SALUD REMOTA|GESTION REMOTA ABREVIADA') && matchedRceKeysForProf.has('CONSULTA ABREVIADA POR ATENCION REMOTA|TELECONSULTA ABREVIADA')) ||
+              (x.exactKey.startsWith('ACTIVIDADES DE ATENCION DE SALUD REMOTA|CONSULTA MEDICA REMOTA') && matchedRceKeysForProf.has('ATENCION TELEFONICA - CONTROL|ATENCION TELEFONICA - CONTROL')) ||
+              (x.exactKey.startsWith('VISITAS OTRAS INTEGRALES|VISITA INTEGRAL DE SALUD MENTAL') && matchedRceKeysForProf.has('VISITAS OTRAS INTEGRALES|VISITAS INTEGRALES SEGUN CORRESPONDA:')) ||
+              ((x.exactKey === 'CONTROLES DE ESPECIALIDAD RESUELTAS POR VISITAS DOMICILIARIAS|CONTROL DE ESPECIALIDAD RESUELTO EN VISITA DOMICILIARIA' || x.exactKey === 'CUIDADOS PALIATIVOS NIVEL HOSPITALARIO|VISITA DOMICILIARIA NIVEL SECUNDARIO - CONSULTA CONTROL') && matchedRceKeysForProf.has('VISITAS DOMICILIARIAS|VISITA DOMICILIARIA'))
           };
         }) : [];
 
@@ -987,10 +1115,10 @@ export default function EvaluacionProgramacionMedica({
                 const bc = an.startsWith('PABELLON CIRUGIA')
                   ? (an.includes('URGENCIA') ? 'PAB_URG'
                     : an.includes('OBSTETRICA') ? 'PAB_OBST'
-                    : an.includes('MENOR') ? 'PAB_MENOR'
-                    : an.includes('AMBULATORIA') ? 'PAB_CMA'
-                    : an.includes('MAYOR') ? 'PAB_MAYOR'
-                    : null)
+                      : an.includes('MENOR') ? 'PAB_MENOR'
+                        : an.includes('AMBULATORIA') ? 'PAB_CMA'
+                          : an.includes('MAYOR') ? 'PAB_MAYOR'
+                            : null)
                   : (an.includes('PROCEDIMIENTO') && an.includes('PABELLON') ? 'PAB_PROC' : null);
                 const pk = bc ? (is23 ? `${bc}_23` : bc) : null;
                 if (pk && !pabCatToInfo.has(pk)) pabCatToInfo.set(pk, { id: a.id, nombre: a.actividad });
@@ -1309,52 +1437,52 @@ export default function EvaluacionProgramacionMedica({
 
           {/* Fila B: Estado actividad, Actividad (multi-select) y Compras de Servicio */}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', alignItems: 'center', paddingTop: '8px', borderTop: '1px dashed #e2e8f0' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: '280px', flex: '0 1 340px' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', whiteSpace: 'nowrap' }}>Estado actividad:</span>
-            <div style={{ flex: 1 }}>
-              <MultiSelectSearch
-                selectedValues={filterEstados}
-                onChange={setFilterEstados}
-                options={[
-                  { value: 'HOMOLOGADA', label: '✓ Solo Evaluables RCE (Homologadas)' },
-                  { value: 'SIN_RCE', label: 'Sin RCE Especialistas' },
-                  { value: 'SIN_GLOSA', label: 'Sin Glosa' },
-                  { value: 'NR', label: 'No Requiere Rendimiento (NR)' },
-                ]}
-                placeholder="Todas las actividades"
-                searchPlaceholder="Buscar estado..."
-                minWidth="220px"
-              />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: '280px', flex: '0 1 340px' }}>
+              <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', whiteSpace: 'nowrap' }}>Estado actividad:</span>
+              <div style={{ flex: 1 }}>
+                <MultiSelectSearch
+                  selectedValues={filterEstados}
+                  onChange={setFilterEstados}
+                  options={[
+                    { value: 'HOMOLOGADA', label: '✓ Solo Evaluables RCE (Homologadas)' },
+                    { value: 'SIN_RCE', label: 'Sin RCE Especialistas' },
+                    { value: 'SIN_GLOSA', label: 'Sin Glosa' },
+                    { value: 'NR', label: 'No Requiere Rendimiento (NR)' },
+                  ]}
+                  placeholder="Todas las actividades"
+                  searchPlaceholder="Buscar estado..."
+                  minWidth="220px"
+                />
+              </div>
             </div>
-          </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: '320px', flex: '1 1 400px', maxWidth: '560px' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', whiteSpace: 'nowrap' }}>Actividad:</span>
-            <div style={{ flex: 1 }}>
-              <MultiSelectSearch
-                selectedValues={filterActKeys}
-                onChange={setFilterActKeys}
-                options={catalogoActividades.map(c => ({
-                  value: c.key,
-                  label: `[${c.id}] ${c.actividad} ${c.tipoRCE ? `→ ${c.tipoRCE} | ${c.subRCE}` : `(${ESTADO_META[c.estado]?.label})`}`,
-                }))}
-                placeholder={`Todas las actividades (${catalogoActividades.length})`}
-                searchPlaceholder="Buscar actividad por nombre, código o RCE..."
-                minWidth="280px"
-              />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: '320px', flex: '1 1 400px', maxWidth: '560px' }}>
+              <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', whiteSpace: 'nowrap' }}>Actividad:</span>
+              <div style={{ flex: 1 }}>
+                <MultiSelectSearch
+                  selectedValues={filterActKeys}
+                  onChange={setFilterActKeys}
+                  options={catalogoActividades.map(c => ({
+                    value: c.key,
+                    label: `[${c.id}] ${c.actividad} ${c.tipoRCE ? `→ ${c.tipoRCE} | ${c.subRCE}` : `(${ESTADO_META[c.estado]?.label})`}`,
+                  }))}
+                  placeholder={`Todas las actividades (${catalogoActividades.length})`}
+                  searchPlaceholder="Buscar actividad por nombre, código o RCE..."
+                  minWidth="280px"
+                />
+              </div>
             </div>
-          </div>
-          <label style={{
-            display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.74rem',
-            color: '#334155', fontWeight: 600, cursor: 'pointer', marginLeft: 'auto'
-          }} title="Por defecto se excluyen Compras de Servicio, Convenios y Privados en Imagenología (los Operativos Radiológicos sí se consideran institucionales).">
-            <input
-              type="checkbox"
-              checked={includeComprasServicio}
-              onChange={e => setIncludeComprasServicio(e.target.checked)}
-            />
-            Incluir Compras de Servicio / No Institucional (Imagenología)
-          </label>
+            <label style={{
+              display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.74rem',
+              color: '#334155', fontWeight: 600, cursor: 'pointer', marginLeft: 'auto'
+            }} title="Por defecto se excluyen Compras de Servicio, Convenios y Privados en Imagenología (los Operativos Radiológicos sí se consideran institucionales).">
+              <input
+                type="checkbox"
+                checked={includeComprasServicio}
+                onChange={e => setIncludeComprasServicio(e.target.checked)}
+              />
+              Incluir Compras de Servicio / No Institucional (Imagenología)
+            </label>
           </div>
         </div>
       </div>
@@ -1724,129 +1852,129 @@ function EvalProfesionalRow({ prof, espNombre, autoOpen, onSelectProf, focusedPr
                 const isGroupOpen = !!expandedGroups[idx];
                 return (
                   <React.Fragment key={idx}>
-                  <tr
-                    onClick={hasSub ? () => toggleGroup(idx) : undefined}
-                    style={{
-                      borderBottom: '1px solid #f1f5f9',
-                      cursor: hasSub ? 'pointer' : 'default',
-                      background: hasSub ? 'rgba(99,102,241,0.03)' : 'transparent',
-                    }}
-                  >
-                    <td style={{ padding: '7px 10px', maxWidth: '270px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        {hasSub ? (
-                          <span style={{ color: '#4f46e5', display: 'inline-flex', alignItems: 'center' }}>
-                            {isGroupOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                    <tr
+                      onClick={hasSub ? () => toggleGroup(idx) : undefined}
+                      style={{
+                        borderBottom: '1px solid #f1f5f9',
+                        cursor: hasSub ? 'pointer' : 'default',
+                        background: hasSub ? 'rgba(99,102,241,0.03)' : 'transparent',
+                      }}
+                    >
+                      <td style={{ padding: '7px 10px', maxWidth: '270px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          {hasSub ? (
+                            <span style={{ color: '#4f46e5', display: 'inline-flex', alignItems: 'center' }}>
+                              {isGroupOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                            </span>
+                          ) : (
+                            <span style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 700 }}>#{a.id}</span>
+                          )}
+                          <span style={{ fontWeight: hasSub ? 700 : 400 }}>
+                            <GlosaTooltip glosa={a.glosa} actividad={a.actividad} rendimiento={a.rendimiento} />
+                          </span>
+                          {hasSub && (
+                            <span style={{
+                              fontSize: '0.65rem', fontWeight: 700, color: '#4f46e5',
+                              background: '#eef2ff', padding: '1px 6px', borderRadius: '999px', whiteSpace: 'nowrap'
+                            }}>
+                              {a.subItems.length} prog.
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td style={{ padding: '7px 10px', color: '#334155', fontSize: '0.73rem' }}>
+                        {a.glosa?.tipoActRCE && a.glosa?.subActRCE ? (
+                          <span>
+                            <strong style={{ color: '#1e40af' }}>{a.glosa.tipoActRCE}</strong>
+                            {' → '}
+                            <span style={{ color: '#0f172a', fontWeight: 600 }}>{a.glosa.subActRCE}</span>
                           </span>
                         ) : (
-                          <span style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 700 }}>#{a.id}</span>
+                          <span style={{ color: '#94a3b8', fontStyle: 'italic' }}>No mide por RCE Especialistas</span>
                         )}
-                        <span style={{ fontWeight: hasSub ? 700 : 400 }}>
-                          <GlosaTooltip glosa={a.glosa} actividad={a.actividad} rendimiento={a.rendimiento} />
-                        </span>
-                        {hasSub && (
+                      </td>
+                      <td style={{ padding: '7px 10px', textAlign: 'center' }}>
+                        {a.sourceType === 'PABELLON' ? (
                           <span style={{
-                            fontSize: '0.65rem', fontWeight: 700, color: '#4f46e5',
-                            background: '#eef2ff', padding: '1px 6px', borderRadius: '999px', whiteSpace: 'nowrap'
+                            fontSize: '0.67rem', fontWeight: 700, padding: '2px 8px', borderRadius: '999px',
+                            background: '#e0f2fe', color: '#0369a1', border: '1px solid #bae6fd',
+                            whiteSpace: 'nowrap'
                           }}>
-                            {a.subItems.length} prog.
+                            Evaluable en Libro de Pabellón
+                          </span>
+                        ) : a.sourceType === 'REDCAP_ENDO' ? (
+                          <span style={{
+                            fontSize: '0.67rem', fontWeight: 700, padding: '2px 8px', borderRadius: '999px',
+                            background: '#f3e8ff', color: '#6b21a8', border: '1px solid #d8b4fe',
+                            whiteSpace: 'nowrap'
+                          }}>
+                            Evaluable en REDCap Endoscopía
+                          </span>
+                        ) : a.sourceType === 'REDCAP_ECO' ? (
+                          <span style={{
+                            fontSize: '0.67rem', fontWeight: 700, padding: '2px 8px', borderRadius: '999px',
+                            background: '#ecfeff', color: '#0e7490', border: '1px solid #a5f3fc',
+                            whiteSpace: 'nowrap'
+                          }}>
+                            Evaluable en REDCap Ecografías
+                          </span>
+                        ) : (
+                          <span style={{
+                            fontSize: '0.67rem', fontWeight: 700, padding: '2px 8px', borderRadius: '999px',
+                            background: stMeta.bg, color: stMeta.color, border: `1px solid ${stMeta.border}`,
+                            whiteSpace: 'nowrap'
+                          }}>
+                            {stMeta.label}
                           </span>
                         )}
-                      </div>
-                    </td>
-                    <td style={{ padding: '7px 10px', color: '#334155', fontSize: '0.73rem' }}>
-                      {a.glosa?.tipoActRCE && a.glosa?.subActRCE ? (
-                        <span>
-                          <strong style={{ color: '#1e40af' }}>{a.glosa.tipoActRCE}</strong>
-                          {' → '}
-                          <span style={{ color: '#0f172a', fontWeight: 600 }}>{a.glosa.subActRCE}</span>
-                        </span>
-                      ) : (
-                        <span style={{ color: '#94a3b8', fontStyle: 'italic' }}>No mide por RCE Especialistas</span>
-                      )}
-                    </td>
-                    <td style={{ padding: '7px 10px', textAlign: 'center' }}>
-                      {a.sourceType === 'PABELLON' ? (
-                        <span style={{
-                          fontSize: '0.67rem', fontWeight: 700, padding: '2px 8px', borderRadius: '999px',
-                          background: '#e0f2fe', color: '#0369a1', border: '1px solid #bae6fd',
-                          whiteSpace: 'nowrap'
-                        }}>
-                          Evaluable en Libro de Pabellón
-                        </span>
-                      ) : a.sourceType === 'REDCAP_ENDO' ? (
-                        <span style={{
-                          fontSize: '0.67rem', fontWeight: 700, padding: '2px 8px', borderRadius: '999px',
-                          background: '#f3e8ff', color: '#6b21a8', border: '1px solid #d8b4fe',
-                          whiteSpace: 'nowrap'
-                        }}>
-                          Evaluable en REDCap Endoscopía
-                        </span>
-                      ) : a.sourceType === 'REDCAP_ECO' ? (
-                        <span style={{
-                          fontSize: '0.67rem', fontWeight: 700, padding: '2px 8px', borderRadius: '999px',
-                          background: '#ecfeff', color: '#0e7490', border: '1px solid #a5f3fc',
-                          whiteSpace: 'nowrap'
-                        }}>
-                          Evaluable en REDCap Ecografías
-                        </span>
-                      ) : (
-                        <span style={{
-                          fontSize: '0.67rem', fontWeight: 700, padding: '2px 8px', borderRadius: '999px',
-                          background: stMeta.bg, color: stMeta.color, border: `1px solid ${stMeta.border}`,
-                          whiteSpace: 'nowrap'
-                        }}>
-                          {stMeta.label}
-                        </span>
-                      )}
-                    </td>
-                    <td style={{ padding: '7px 10px', textAlign: 'right', color: '#64748b', whiteSpace: 'nowrap' }}>
-                      {fmtH(a.horas1Sem)} / {fmtH(a.horas2Sem)}
-                    </td>
-                    <td style={{ padding: '7px 10px', textAlign: 'right', color: '#475569' }}>{fmt(a.meta1Sem)}</td>
-                    <td style={{ padding: '7px 10px', textAlign: 'right', color: '#475569' }}>{fmt(a.meta2Sem)}</td>
-                    <td style={{ padding: '7px 10px', textAlign: 'right', fontWeight: 700, color: '#0f172a' }}>{fmt(a.metaEval)}</td>
-                    <td style={{ padding: '7px 10px', textAlign: 'right', fontWeight: 800, color: a.estado === 'HOMOLOGADA' ? '#059669' : '#94a3b8' }}>
-                      {a.estado === 'HOMOLOGADA' ? fmt(a.ejec) : '—'}
-                    </td>
-                    <td style={{
-                      padding: '7px 10px', textAlign: 'right', fontWeight: 700,
-                      color: a.brecha === null ? '#94a3b8' : a.brecha >= 0 ? '#059669' : '#dc2626'
-                    }}>
-                      {a.brecha !== null ? `${a.brecha >= 0 ? '+' : ''}${fmt(a.brecha)}` : '—'}
-                    </td>
-                    <td style={{ padding: '7px 10px', textAlign: 'right' }}>
-                      {a.pct !== null ? (
-                        <span style={{
-                          fontSize: '0.73rem', fontWeight: 800, padding: '2px 7px', borderRadius: '999px',
-                          background: aSem.bg, color: aSem.color
-                        }}>
-                          {fmtPct(a.pct)}
-                        </span>
-                      ) : '—'}
-                    </td>
-                    <td style={{ padding: '7px 10px', textAlign: 'right', color: '#b45309', fontWeight: 600 }}>
-                      {a.estado === 'HOMOLOGADA' ? fmt(a.nsp) : '—'}
-                    </td>
-                  </tr>
-                  {hasSub && isGroupOpen && a.subItems.map((sub, sIdx) => (
-                    <tr key={`${idx}-sub-${sIdx}`} style={{ background: '#f8fafc', borderBottom: '1px solid #f1f5f9', fontSize: '0.73rem', color: '#475569' }}>
-                      <td style={{ padding: '5px 10px 5px 30px', maxWidth: '270px' }}>
-                        <span style={{ fontSize: '0.66rem', color: '#94a3b8', fontWeight: 700, marginRight: 6 }}>#{sub.id}</span>
-                        {sub.actividad}
                       </td>
-                      <td style={{ padding: '5px 10px', color: '#94a3b8', fontSize: '0.69rem' }}>↳ Desglose programado</td>
-                      <td style={{ padding: '5px 10px', textAlign: 'center', color: '#94a3b8' }}>—</td>
-                      <td style={{ padding: '5px 10px', textAlign: 'right' }}>{fmtH(sub.horas1Sem)} / {fmtH(sub.horas2Sem)}</td>
-                      <td style={{ padding: '5px 10px', textAlign: 'right' }}>{fmt(sub.meta1Sem)}</td>
-                      <td style={{ padding: '5px 10px', textAlign: 'right' }}>{fmt(sub.meta2Sem)}</td>
-                      <td style={{ padding: '5px 10px', textAlign: 'right', fontWeight: 600 }}>{fmt(sub.metaEval)}</td>
-                      <td style={{ padding: '5px 10px', textAlign: 'right', color: '#94a3b8' }}>—</td>
-                      <td style={{ padding: '5px 10px', textAlign: 'right', color: '#94a3b8' }}>—</td>
-                      <td style={{ padding: '5px 10px', textAlign: 'right', color: '#94a3b8' }}>—</td>
-                      <td style={{ padding: '5px 10px', textAlign: 'right', color: '#94a3b8' }}>—</td>
+                      <td style={{ padding: '7px 10px', textAlign: 'right', color: '#64748b', whiteSpace: 'nowrap' }}>
+                        {fmtH(a.horas1Sem)} / {fmtH(a.horas2Sem)}
+                      </td>
+                      <td style={{ padding: '7px 10px', textAlign: 'right', color: '#475569' }}>{fmt(a.meta1Sem)}</td>
+                      <td style={{ padding: '7px 10px', textAlign: 'right', color: '#475569' }}>{fmt(a.meta2Sem)}</td>
+                      <td style={{ padding: '7px 10px', textAlign: 'right', fontWeight: 700, color: '#0f172a' }}>{fmt(a.metaEval)}</td>
+                      <td style={{ padding: '7px 10px', textAlign: 'right', fontWeight: 800, color: a.estado === 'HOMOLOGADA' ? '#059669' : '#94a3b8' }}>
+                        {a.estado === 'HOMOLOGADA' ? fmt(a.ejec) : '—'}
+                      </td>
+                      <td style={{
+                        padding: '7px 10px', textAlign: 'right', fontWeight: 700,
+                        color: a.brecha === null ? '#94a3b8' : a.brecha >= 0 ? '#059669' : '#dc2626'
+                      }}>
+                        {a.brecha !== null ? `${a.brecha >= 0 ? '+' : ''}${fmt(a.brecha)}` : '—'}
+                      </td>
+                      <td style={{ padding: '7px 10px', textAlign: 'right' }}>
+                        {a.pct !== null ? (
+                          <span style={{
+                            fontSize: '0.73rem', fontWeight: 800, padding: '2px 7px', borderRadius: '999px',
+                            background: aSem.bg, color: aSem.color
+                          }}>
+                            {fmtPct(a.pct)}
+                          </span>
+                        ) : '—'}
+                      </td>
+                      <td style={{ padding: '7px 10px', textAlign: 'right', color: '#b45309', fontWeight: 600 }}>
+                        {a.estado === 'HOMOLOGADA' ? fmt(a.nsp) : '—'}
+                      </td>
                     </tr>
-                  ))}
+                    {hasSub && isGroupOpen && a.subItems.map((sub, sIdx) => (
+                      <tr key={`${idx}-sub-${sIdx}`} style={{ background: '#f8fafc', borderBottom: '1px solid #f1f5f9', fontSize: '0.73rem', color: '#475569' }}>
+                        <td style={{ padding: '5px 10px 5px 30px', maxWidth: '270px' }}>
+                          <span style={{ fontSize: '0.66rem', color: '#94a3b8', fontWeight: 700, marginRight: 6 }}>#{sub.id}</span>
+                          {sub.actividad}
+                        </td>
+                        <td style={{ padding: '5px 10px', color: '#94a3b8', fontSize: '0.69rem' }}>↳ Desglose programado</td>
+                        <td style={{ padding: '5px 10px', textAlign: 'center', color: '#94a3b8' }}>—</td>
+                        <td style={{ padding: '5px 10px', textAlign: 'right' }}>{fmtH(sub.horas1Sem)} / {fmtH(sub.horas2Sem)}</td>
+                        <td style={{ padding: '5px 10px', textAlign: 'right' }}>{fmt(sub.meta1Sem)}</td>
+                        <td style={{ padding: '5px 10px', textAlign: 'right' }}>{fmt(sub.meta2Sem)}</td>
+                        <td style={{ padding: '5px 10px', textAlign: 'right', fontWeight: 600 }}>{fmt(sub.metaEval)}</td>
+                        <td style={{ padding: '5px 10px', textAlign: 'right', color: '#94a3b8' }}>—</td>
+                        <td style={{ padding: '5px 10px', textAlign: 'right', color: '#94a3b8' }}>—</td>
+                        <td style={{ padding: '5px 10px', textAlign: 'right', color: '#94a3b8' }}>—</td>
+                        <td style={{ padding: '5px 10px', textAlign: 'right', color: '#94a3b8' }}>—</td>
+                      </tr>
+                    ))}
                   </React.Fragment>
                 );
               })}
@@ -1916,9 +2044,21 @@ function EvalProfesionalRow({ prof, espNombre, autoOpen, onSelectProf, focusedPr
                           const pctNoProg = totalNoProgEjec > 0 ? (x.ejec / totalNoProgEjec) * 100 : 0;
                           const pctTotalRce = totalRceProfEjec > 0 ? (x.ejec / totalRceProfEjec) * 100 : 0;
                           const rk = `${norm(x.tipo)}|${norm(x.sub)}`;
+                          const rkLookup = rk.startsWith('SALUD MENTAL ESPECIALIDAD|TELECONSULTORIA DE SALUD MENTAL ESPECIALIDAD OTORGADA')
+                            ? 'SALUD MENTAL ESPECIALIDAD|TELECONSULTORIA DE SALUD MENTAL ESPECIALIDAD OTORGADA'
+                            : rk.startsWith('SALUD MENTAL ESPECIALIDAD|CONSULTA NUEVA SALUD MENTAL (INGRESO)') || rk === 'SALUD MENTAL ESPECIALIDAD|ACOMPAÑANTE CONSULTA NUEVA SALUD MENTAL (INGRESO)'
+                              ? 'SALUD MENTAL ESPECIALIDAD|CONSULTA NUEVA SALUD MENTAL (INGRESO)'
+                              : rk.startsWith('ACTIVIDADES DE ATENCION DE SALUD REMOTA|GESTION REMOTA ABREVIADA')
+                                ? 'CONSULTA ABREVIADA POR ATENCION REMOTA|TELECONSULTA ABREVIADA'
+                                : rk.startsWith('ACTIVIDADES DE ATENCION DE SALUD REMOTA|CONSULTA MEDICA REMOTA')
+                                  ? 'ATENCION TELEFONICA - CONTROL|ATENCION TELEFONICA - CONTROL'
+                                  : rk;
+                          const isMedComp = norm(x.tipo).startsWith('MEDICINA COMPLEMENTARIA');
                           const equivActs = x.tipo === 'Libro de Pabellón Electrónico'
                             ? [x.equivLabel || x.sub]
-                            : (rceKeyToProgMap?.get(rk) || []);
+                            : isMedComp
+                              ? ['No dispone de actividades de programación']
+                              : (rceKeyToProgMap?.get(rkLookup) || []);
                           return (
                             <tr key={i} style={{ borderBottom: '1px solid #f3e8ff', background: i % 2 === 0 ? 'white' : '#fcfaff' }}>
                               <td style={{ padding: '6px 10px', fontWeight: 700, color: equivActs.length ? '#312e81' : '#94a3b8', fontSize: '0.72rem', maxWidth: '250px' }}>
@@ -2138,17 +2278,17 @@ function ProfAuditModal({ prof, periodo, rceMaxDate, onClose }) {
                 </tbody>
               </table>
             )}
-          <label style={{
-            display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.74rem',
-            color: '#334155', fontWeight: 600, cursor: 'pointer', marginLeft: 'auto'
-          }} title="Por defecto se excluyen Compras de Servicio, Convenios y Privados en Imagenología (los Operativos Radiológicos sí se consideran institucionales).">
-            <input
-              type="checkbox"
-              checked={includeComprasServicio}
-              onChange={e => setIncludeComprasServicio(e.target.checked)}
-            />
-            Incluir Compras de Servicio / No Institucional (Imagenología)
-          </label>
+            <label style={{
+              display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.74rem',
+              color: '#334155', fontWeight: 600, cursor: 'pointer', marginLeft: 'auto'
+            }} title="Por defecto se excluyen Compras de Servicio, Convenios y Privados en Imagenología (los Operativos Radiológicos sí se consideran institucionales).">
+              <input
+                type="checkbox"
+                checked={includeComprasServicio}
+                onChange={e => setIncludeComprasServicio(e.target.checked)}
+              />
+              Incluir Compras de Servicio / No Institucional (Imagenología)
+            </label>
           </div>
         </div>
       </div>
