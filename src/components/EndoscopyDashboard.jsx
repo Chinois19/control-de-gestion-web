@@ -567,12 +567,6 @@ export default function EndoscopyDashboard({ onBack, initialTab = 'summary', ini
         </button>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(16,185,129,0.1)', color: '#10b981', padding: '6px 14px', borderRadius: '30px', fontSize: '0.78rem', fontWeight: 800 }}>
-            <Database size={14} /> REDCAP INTEGRADO
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(139,92,246,0.1)', color: '#8b5cf6', padding: '6px 14px', borderRadius: '30px', fontSize: '0.78rem', fontWeight: 800 }}>
-            API ARAUCANÍA SUR
-          </div>
           <div style={{ background: '#f1f5f9', color: '#64748b', padding: '6px 14px', borderRadius: '30px', fontSize: '0.78rem', fontWeight: 800 }}>
             📅 Carga Semanal: {lastUpdated}
           </div>

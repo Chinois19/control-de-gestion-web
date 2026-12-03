@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { ChevronDown, ChevronRight, ArrowLeft, Filter, AlertTriangle, Clock, Activity, Users } from 'lucide-react';
 import { programacionOdontologia } from '../data/programacionVillarrica2026';
+import GlosaTooltip from './GlosaTooltip';
 
 // ─── HELPERS ─────────────────────────────────────────────────────────────────
 const RR_CONFIG = {
@@ -35,33 +36,6 @@ function RRBadge({ rr, size = 'sm' }) {
   );
 }
 
-function GlosaTooltip({ glosa, actividad }) {
-  const [show, setShow] = useState(false);
-  if (!glosa) return <span style={{ fontSize: '0.82rem', color: '#334155' }}>{actividad}</span>;
-  return (
-    <span style={{ position: 'relative', display: 'inline-block' }}
-      onMouseEnter={() => setShow(true)} onMouseLeave={() => setShow(false)}>
-      <span style={{ fontSize: '0.82rem', color: '#334155', cursor: 'help', borderBottom: '1px dashed #6366f1' }}>
-        {actividad}
-      </span>
-      {show && (
-        <div style={{
-          position: 'absolute', bottom: '100%', left: 0, zIndex: 9999, width: '340px',
-          background: '#1e293b', color: '#f1f5f9', borderRadius: '12px', padding: '14px 16px',
-          boxShadow: '0 8px 32px rgba(0,0,0,0.4)', fontSize: '0.75rem', lineHeight: '1.6', marginBottom: '8px',
-        }}>
-          <div style={{ fontWeight: 800, color: '#818cf8', fontSize: '0.7rem', textTransform: 'uppercase', marginBottom: '8px' }}>📋 Cómo registrar en el aplicativo</div>
-          {glosa.actPlanilla && <div style={{ marginBottom: '4px' }}><span style={{ color: '#94a3b8' }}>Planilla: </span><span style={{ color: '#e2e8f0', fontWeight: 600 }}>{glosa.actPlanilla}</span></div>}
-          {glosa.grupoRCE && glosa.grupoRCE !== 'Sin RCE' && <div style={{ marginBottom: '4px' }}><span style={{ color: '#94a3b8' }}>Grupo RCE: </span><span style={{ color: '#e2e8f0' }}>{glosa.grupoRCE}</span></div>}
-          {glosa.actRCE && glosa.actRCE !== 'Sin RCE' && <div style={{ marginBottom: '4px' }}><span style={{ color: '#94a3b8' }}>Actividad RCE: </span><span style={{ color: '#a5b4fc', fontWeight: 600 }}>{glosa.actRCE}</span></div>}
-          {glosa.rem && glosa.rem !== 'N/A' && <div><span style={{ color: '#94a3b8' }}>Serie REM: </span><span style={{ color: '#6ee7b7' }}>{glosa.rem}</span></div>}
-          {glosa.descripcion && <div style={{ marginTop: '8px', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '8px', color: '#94a3b8', fontSize: '0.7rem' }}>{glosa.descripcion.substring(0, 200)}{glosa.descripcion.length > 200 ? '...' : ''}</div>}
-        </div>
-      )}
-    </span>
-  );
-}
-
 function ActividadesTable({ actividades, filterRR }) {
   const filtered = filterRR === 'todos' ? actividades : actividades.filter(a => a.rr === filterRR);
   if (!filtered.length) return <div style={{ padding: '16px', color: '#94a3b8', fontSize: '0.82rem', textAlign: 'center' }}>No hay actividades para el filtro</div>;
@@ -80,7 +54,7 @@ function ActividadesTable({ actividades, filterRR }) {
             const procCfg = PROCESO_COLORS[act.proceso] || {};
             return (
               <tr key={i} style={{ borderBottom: '1px solid #f1f5f9', background: i % 2 === 0 ? 'transparent' : 'rgba(248,250,252,0.5)' }}>
-                <td style={{ padding: '8px 12px', maxWidth: '260px' }}><GlosaTooltip glosa={act.glosa} actividad={act.actividad} /></td>
+                <td style={{ padding: '8px 12px', maxWidth: '260px' }}><GlosaTooltip glosa={act.glosa} actividad={act.actividad} rendimiento={act.rendimiento} /></td>
                 <td style={{ padding: '8px 12px' }}>{act.proceso ? <span style={{ background: procCfg.bg, color: procCfg.color, padding: '2px 8px', borderRadius: '20px', fontSize: '0.68rem', fontWeight: 600 }}>{act.proceso}</span> : '—'}</td>
                 <td style={{ padding: '8px 12px', fontWeight: 600, color: '#1e293b' }}>{fmtH(act.horas)}</td>
                 <td style={{ padding: '8px 12px', color: '#64748b' }}>{act.rendimiento || '—'}</td>

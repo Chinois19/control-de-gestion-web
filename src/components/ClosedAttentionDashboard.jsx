@@ -30,22 +30,50 @@ import {
   Percent,
   BarChart2,
   PieChart,
-  Info
+  Info,
+  Pin
 } from 'lucide-react';
 
 import * as XLSX from 'xlsx';
+import { EgresosServicioMensualChart, EgresosServicioRanking, TendenciaIngresosEgresos, EvolucionIndicadorChart } from './CensoGeneralCharts';
 
 // ─── Custom MultiSelect with Search ────────────────────────────────────────
-function MultiSelectDropdown({ label, selectedValues, setSelectedValues, options, placeholder, dropdownKey, activeDropdown, setActiveDropdown }) {
+function MultiSelectDropdown({ label, selectedValues, setSelectedValues, options, placeholder, dropdownKey, activeDropdown, setActiveDropdown, formatOption }) {
   const [searchTerm, setSearchTerm] = React.useState('');
   const isOpen = activeDropdown === dropdownKey;
   const isAll = selectedValues.includes('Todas');
+  const getLabel = (v) => (formatOption ? formatOption(v) : v);
+  const wrapperRef = React.useRef(null);
+  const closeTimer = React.useRef(null);
 
-  const filtered = options.filter(o => o.toLowerCase().includes(searchTerm.toLowerCase()));
+  // Cierre automático: clic fuera, tecla Escape o al alejar el mouse del filtro
+  React.useEffect(() => {
+    if (!isOpen) return undefined;
+    const onDown = (e) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target)) setActiveDropdown(null);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') setActiveDropdown(null); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+      clearTimeout(closeTimer.current);
+    };
+  }, [isOpen, setActiveDropdown]);
+
+  const handleMouseLeave = () => {
+    if (!isOpen) return;
+    clearTimeout(closeTimer.current);
+    closeTimer.current = setTimeout(() => setActiveDropdown(null), 350);
+  };
+  const handleMouseEnter = () => clearTimeout(closeTimer.current);
+
+  const filtered = options.filter(o => getLabel(o).toLowerCase().includes(searchTerm.toLowerCase()));
 
   let displayLabel = placeholder;
   if (!isAll && selectedValues.length > 0) {
-    displayLabel = selectedValues.length === 1 ? selectedValues[0] : `${selectedValues.length} seleccionados`;
+    displayLabel = selectedValues.length === 1 ? getLabel(selectedValues[0]) : `${selectedValues.length} seleccionados`;
   }
 
   const toggle = (value) => {
@@ -57,7 +85,7 @@ function MultiSelectDropdown({ label, selectedValues, setSelectedValues, options
   };
 
   return (
-    <div style={{ position: 'relative', marginBottom: '14px' }}>
+    <div ref={wrapperRef} onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave} style={{ position: 'relative', marginBottom: '14px' }}>
       <label style={{ display: 'block', fontSize: '0.68rem', fontWeight: 800, color: '#475569', marginBottom: '6px', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
         {label}
       </label>
@@ -163,7 +191,7 @@ function MultiSelectDropdown({ label, selectedValues, setSelectedValues, options
                       fontSize: '0.78rem', fontWeight: checked ? 700 : 500,
                       color: checked ? '#0891b2' : '#475569',
                       overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
-                    }}>{opt}</span>
+                    }}>{getLabel(opt)}</span>
                   </div>
                 );
               })}
@@ -182,7 +210,104 @@ function MultiSelectDropdown({ label, selectedValues, setSelectedValues, options
 }
 // ────────────────────────────────────────────────────────────────────────────
 
-export default function ClosedAttentionDashboard({ onBack, initialTab, initialSubTab }) {
+// Homologación de nombres de Unidades Funcionales según REM 20 MINSAL
+function getRemServiceLabel(srv = '', endDateStr = '') {
+  const s = String(srv).toLowerCase();
+  if (s.startsWith('408') || s.startsWith('410') || s.startsWith('403') || s.startsWith('404') || s.startsWith('405') || s.startsWith('406') || s.startsWith('413') || s.startsWith('416')) return srv;
+  if (s.includes('neo')) return '413 - Área Neonatología Cuidados Básicos';
+  if (s.includes('infan') || s.includes('pediat')) {
+    return (endDateStr && endDateStr >= '2026-07-01')
+      ? '410 - Área Médico-Quirúrgica Pediátrica Cuidados Medios'
+      : '408 - Área Médica Pediátrica Cuidados Medios';
+  }
+  if (s.includes('uci') || s.includes('intensivo')) return '405 - Área Cuidados Intensivos Adultos';
+  if (s.includes('uti') || s.includes('intermedio')) return '406 - Área Cuidados Intermedios Adultos';
+  if (s.includes('matern') || s.includes('mujer') || s.includes('obstet') || s.includes('ginec')) return '416 - Área Obstetricia';
+  if (s.includes('basico') || s.includes('básico')) return '403 - Área Médico-Quirúrgico Cuidados Básicos';
+  if (s.includes('medio')) return '404 - Área Médico-Quirúrgico Cuidados Medios';
+  return srv;
+}
+
+function isAllServicesFilter(filter) {
+  if (!filter || filter === 'Todas') return true;
+  return Array.isArray(filter) && (filter.length === 0 || filter.includes('Todas'));
+}
+
+function matchesServiceFilter(srv, filter) {
+  if (isAllServicesFilter(filter)) return true;
+  const list = Array.isArray(filter) ? filter : [filter];
+  return list.includes(srv);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DÍAS CAMA OCUPADOS — NORMA DEIS (Manual Censo Diario de Camas y Pacientes, MINSAL)
+// Día censal = día calendario (0 a 24 h, Norma Técnica N°152).
+// Por servicio/nivel de cuidados, cada estadía aporta 1 día cama por cada día en que el
+// paciente permanece a las 24 h (desde el día de ingreso hasta el día ANTERIOR al egreso):
+//   - el día de egreso NO se cuenta (cuenta el servicio de destino en un traslado);
+//   - ingreso y egreso el mismo día se cuenta como 1 día cama ocupado.
+// Pacientes aún hospitalizados cuentan hasta el fin del período (máx. hoy).
+// ─────────────────────────────────────────────────────────────────────────────
+const ymdToDayNum = (ymd) => {
+  if (!ymd || ymd.length < 10) return null;
+  const y = parseInt(ymd.slice(0, 4), 10);
+  const m = parseInt(ymd.slice(5, 7), 10);
+  const d = parseInt(ymd.slice(8, 10), 10);
+  if (isNaN(y) || isNaN(m) || isNaN(d)) return null;
+  return Math.round(Date.UTC(y, m - 1, d) / 86400000);
+};
+
+function deisBedDays(r, startYmd, endYmd) {
+  const s = ymdToDayNum(startYmd);
+  const e = ymdToDayNum(endYmd);
+  const i = ymdToDayNum(r.ymdIngreso);
+  if (s === null || e === null || i === null) return 0;
+  const first = Math.max(i, s);
+  if (r.isCurrentlyHospitalized || !r.ymdEgreso) {
+    const now = new Date();
+    const today = Math.round(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+    const last = Math.min(e, today);
+    return last >= first ? (last - first + 1) : 0;
+  }
+  const eg = ymdToDayNum(r.ymdEgreso);
+  if (eg === null) return 0;
+  if (eg === i) return (i >= s && i <= e) ? 1 : 0; // ingreso y egreso el mismo día = 1 día cama
+  const last = Math.min(eg - 1, e); // el día de egreso no se cuenta
+  return last >= first ? (last - first + 1) : 0;
+}
+
+function sumCuadraturaForServices(r, filter) {
+  if (isAllServicesFilter(filter)) {
+    return {
+      disp: r.total_camas_habilitadas || 0,
+      ocup: r.total_camas_ocupadas || 0,
+      inhab: r.total_camas_inhabilitadas || 0
+    };
+  }
+  const list = Array.isArray(filter) ? filter : [filter];
+  const keys = new Set();
+  list.forEach(item => {
+    const s = String(item).toLowerCase();
+    // Orden estricto: evaluar neo (413), pediatría (408/410), uci (405), uti (406) y maternidad (416)
+    // ANTES de 'básico' (403) y 'medio' (404), ya que 413 contiene "Básicos" y 408/410/406 contienen "Medios"/"Intermedios".
+    if (s.startsWith('413') || s.includes('neo') || s.includes('cuna')) keys.add('neonatologia');
+    else if (s.startsWith('408') || s.startsWith('410') || s.includes('pediat') || s.includes('infantil')) keys.add('infantil');
+    else if (s.startsWith('405') || s.includes('uci') || s.includes('intensivo')) keys.add('uci');
+    else if (s.startsWith('406') || s.includes('uti') || s.includes('intermedio')) keys.add('uti');
+    else if (s.startsWith('416') || s.includes('mater') || s.includes('mujer') || s.includes('obstet') || s.includes('ginec')) keys.add('maternidad');
+    else if (s.startsWith('403') || s.includes('basico') || s.includes('básico')) keys.add('cuidados_basicos');
+    else if (s.startsWith('404') || s.includes('medio')) keys.add('cuidados_medios');
+  });
+  let disp = 0, ocup = 0, inhab = 0;
+  keys.forEach(k => {
+    disp += r[`${k}_disponibles`] || 0;
+    ocup += r[`${k}_ocupadas`] || 0;
+    inhab += r[`${k}_inhabilitadas`] || 0;
+  });
+  return { disp, ocup, inhab };
+}
+
+export default function ClosedAttentionDashboard({ onBack, initialTab, initialSubTab, initialIndicator }) {
   const [censoRaw, setCensoRaw] = useState([]);
   const [cuadraturaRaw, setCuadraturaRaw] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -228,12 +353,30 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
   const [selectedRangoEdad, setSelectedRangoEdad] = useState(['Todas']);
 
   // Collapsible and Multi-select controls
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
+  const [sidebarPinned, setSidebarPinned] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState(null); // null, 'service', 'procedencia', 'condicion', 'cie10', 'edad'
   const [selectedRemService, setSelectedRemService] = useState('Todas');
 
   // Dynamic Chart Interactive States
   const [chartSelectedUnit, setChartSelectedUnit] = useState('todos'); 
+
+  // Sincronizar filtro lateral de Servicio con la unidad del gráfico de ocupación
+  useEffect(() => {
+    if (!selectedService || selectedService.includes('Todas') || selectedService.length !== 1) {
+      setChartSelectedUnit('todos');
+      return;
+    }
+    const s = selectedService[0].toLowerCase();
+    if (s.startsWith('413') || s.includes('neonat')) setChartSelectedUnit('neonatologia');
+    else if (s.startsWith('408') || s.startsWith('410') || s.includes('infan') || s.includes('pediat')) setChartSelectedUnit('infantil');
+    else if (s.startsWith('405') || s.includes('uci') || s.includes('intensiv')) setChartSelectedUnit('uci');
+    else if (s.startsWith('406') || s.includes('uti') || s.includes('intermedi')) setChartSelectedUnit('uti');
+    else if (s.startsWith('416') || s.includes('matern') || s.includes('gineco') || s.includes('obstet')) setChartSelectedUnit('maternidad');
+    else if (s.startsWith('403') || s.includes('básic') || s.includes('basic')) setChartSelectedUnit('basicos');
+    else if (s.startsWith('404') || s.includes('medi')) setChartSelectedUnit('medios');
+    else setChartSelectedUnit('todos');
+  }, [selectedService]);
   const [chartVisibleMeasures, setChartVisibleMeasures] = useState({
     ocupadas: true,
     inhabilitadas: true,
@@ -242,8 +385,21 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
     tasa: true
   });
   const [trendSelectedService, setTrendSelectedService] = useState('todos');
-  const [selectedClinicalService, setSelectedClinicalService] = useState('Todas');
-  const [selectedIndicator, setSelectedIndicator] = useState('ocupacion');
+  const [selectedClinicalService, setSelectedClinicalService] = useState(['Todas']);
+  const [selectedIndicator, setSelectedIndicator] = useState(initialIndicator || 'prom_camas');
+  const [secondaryIndicator, setSecondaryIndicator] = useState('');
+
+  useEffect(() => {
+    if (initialTab) setActiveTab(initialTab);
+  }, [initialTab]);
+
+  useEffect(() => {
+    if (initialSubTab) setCensusSubTab(initialSubTab);
+  }, [initialSubTab]);
+
+  useEffect(() => {
+    if (initialIndicator) setSelectedIndicator(initialIndicator);
+  }, [initialIndicator]);
   const [hoveredNode, setHoveredNode] = useState(null); 
   const [hoveredTrendNode, setHoveredTrendNode] = useState(null); 
   const [hoveredIndicatorNode, setHoveredIndicatorNode] = useState(null);
@@ -319,16 +475,28 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
 
   // 1. Process Bed Occupancy (Cuadratura de Camas)
   const sortedCuadratura = useMemo(() => {
-    return [...cuadraturaRaw].map(r => ({
-      ...r,
-      parsedDate: parseDDMMYYYY(r.fecha)
-    })).filter(r => r.parsedDate !== null)
+    return [...cuadraturaRaw].map(r => {
+      const parsedDate = parseDDMMYYYY(r.fecha);
+      const ymd = parsedDate
+        ? `${parsedDate.getFullYear()}-${String(parsedDate.getMonth() + 1).padStart(2, '0')}-${String(parsedDate.getDate()).padStart(2, '0')}`
+        : null;
+      return { ...r, parsedDate, ymd };
+    }).filter(r => r.parsedDate !== null)
       .sort((a, b) => b.parsedDate - a.parsedDate);
   }, [cuadraturaRaw]);
 
-  // Current day bed status (latest record)
+  const filteredCuadratura = useMemo(() => {
+    return sortedCuadratura.filter(r => {
+      if (startDate && r.ymd < startDate) return false;
+      if (endDate && r.ymd > endDate) return false;
+      return true;
+    });
+  }, [sortedCuadratura, startDate, endDate]);
+
+  // Current day bed status (latest record within monitoring period)
   const currentOccupancy = useMemo(() => {
-    if (sortedCuadratura.length === 0) {
+    const source = filteredCuadratura.length > 0 ? filteredCuadratura : sortedCuadratura;
+    if (source.length === 0) {
       return {
         fecha: 'N/A',
         cuidados_basicos_disponibles: 0, cuidados_basicos_inhabilitadas: 0, cuidados_basicos_ocupadas: 0,
@@ -341,12 +509,12 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
         total_camas_disponibles: 0, total_camas_inhabilitadas: 0, total_camas_habilitadas: 0, total_camas_ocupadas: 0
       };
     }
-    return sortedCuadratura[0];
-  }, [sortedCuadratura]);
+    return source[0];
+  }, [filteredCuadratura, sortedCuadratura]);
 
   const occupancyHistory = useMemo(() => {
-    return [...sortedCuadratura].slice(0, 30).reverse();
-  }, [sortedCuadratura]);
+    return [...filteredCuadratura].reverse();
+  }, [filteredCuadratura]);
 
   const occupancyStats = useMemo(() => {
     const o = currentOccupancy;
@@ -407,6 +575,20 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
         }
       }
 
+      const normalizePediatriaByDate = (rawSrv, ymdDate) => {
+        const clean = (rawSrv || 'Sin Servicio').trim();
+        const low = clean.toLowerCase();
+        if (low === 'infantil' || low.includes('pediat')) {
+          return (ymdDate && ymdDate >= '2026-07-01')
+            ? '410 - Área Médico-Quirúrgica Pediátrica Cuidados Medios'
+            : '408 - Área Médica Pediátrica Cuidados Medios';
+        }
+        return clean;
+      };
+
+      const servicioIngresoClean = normalizePediatriaByDate(r.servicio_ingreso, ymdEgreso || ymdIngreso);
+      const servicioEgresoClean = normalizePediatriaByDate(r.servicio_egreso || r.servicio_ingreso, ymdEgreso || ymdIngreso);
+
       return {
         ...r,
         recordId: r.cuenta_corriente || r.id || String(idx),
@@ -419,15 +601,15 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
         isCurrentlyHospitalized,
         calculatedDays,
         procedenciaClean: (r.procedencia || 'Desconocida').trim(),
-        servicioIngresoClean: (r.servicio_ingreso || 'Sin Servicio').trim(),
+        servicioIngresoClean,
         // Bug Fix: servicioEgreso may differ from servicioIngreso (traslados internos)
-        servicioEgresoClean: (r.servicio_egreso || r.servicio_ingreso || 'Sin Servicio').trim(),
+        servicioEgresoClean,
         condicionEgresoClean: (r.condicion_egreso || 'Sin Alta').trim()
       };
     });
   }, [censoRaw]);
 
-  // Unique Dropdown Values
+  // Unique Dropdown Values (respeta la vigencia temporal de los servicios según el rango de fechas seleccionado)
   const uniqueDropdowns = useMemo(() => {
     const servicios = new Set();
     const procedencias = new Set();
@@ -435,7 +617,19 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
     const grandesGrupos = new Set();
 
     censoCleaned.forEach(r => {
-      if (r.servicioIngresoClean) servicios.add(r.servicioIngresoClean);
+      if (r.servicioIngresoClean) {
+        const sLow = r.servicioIngresoClean.toLowerCase();
+        // 413 - Neonatología se separó a contar de junio de 2026
+        if ((sLow.startsWith('413') || sLow.includes('neo')) && endDate && endDate < '2026-06-01') {
+          // No incluir Neonatología si el período consultado termina antes de junio 2026
+        } else if ((sLow.startsWith('410') || sLow.includes('médico-quirúrgica pediátrica')) && endDate && endDate < '2026-07-01') {
+          // 410 rige desde julio 2026
+        } else if ((sLow.startsWith('408') || sLow.includes('médica pediátrica')) && startDate && startDate >= '2026-07-01') {
+          // 408 rigió hasta junio 2026
+        } else {
+          servicios.add(r.servicioIngresoClean);
+        }
+      }
       if (r.procedenciaClean) procedencias.add(r.procedenciaClean);
       if (r.condicionEgresoClean) condiciones.add(r.condicionEgresoClean);
       if (r.grandes_grupos) grandesGrupos.add(r.grandes_grupos);
@@ -447,7 +641,7 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
       condiciones: Array.from(condiciones).sort(),
       grandesGrupos: Array.from(grandesGrupos).sort()
     };
-  }, [censoCleaned]);
+  }, [censoCleaned, startDate, endDate]);
 
   // Filtered Censo Data (Applying Sidebar Dropdown Filters supporting multi-select)
   const filteredCenso = useMemo(() => {
@@ -504,22 +698,27 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
       let totalEgresosNetos = 0;
       let totalDiasEstada = 0;
       let deceasedCount = 0;
+      let sameDayCount = 0;
+      let longStayCount = 0;
       let totalTraslados = 0;
+      let totalDiasTraslados = 0;
       let totalBedDaysInPeriod = 0;
 
       const monitorStart = new Date(start);
       const monitorEnd = new Date(end);
 
-      const serviceCounts = { medios: 0, mujer: 0, infantil: 0, basicos: 0, uti: 0, uci: 0 };
+      const serviceCounts = { medios: 0, mujer: 0, infantil_408: 0, infantil_410: 0, neonatologia: 0, basicos: 0, uti: 0, uci: 0 };
       const monthlyStats = {};
 
       const getDonutCategory = (srv) => {
         const s = srv.toLowerCase();
         if (s.includes('intensivo') || s.includes('uci')) return 'uci';
         if (s.includes('intermedio') || s.includes('uti')) return 'uti';
+        if (s.includes('neo')) return 'neonatologia';
         if (s.includes('básico') || s.includes('basico') || s.includes('pensionado')) return 'basicos';
         if (s.includes('maternidad') || s.includes('gineco') || s.includes('obstet') || s.includes('mujer')) return 'mujer';
-        if (s.includes('infantil') || s.includes('pediat') || s.includes('niño')) return 'infantil';
+        if (s.includes('410') || s.includes('médico-quirúrgica pediátrica')) return 'infantil_410';
+        if (s.includes('408') || s.includes('infantil') || s.includes('pediat') || s.includes('niño')) return 'infantil_408';
         return 'medios';
       };
 
@@ -529,14 +728,17 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
           totalIngresos++;
         }
 
-        // B. Egresos during monitoring period (excl. Traslado Servicio)
+        // B. Egresos during monitoring period (excl. Traslado Servicio para conteo neto de pacientes, pero suma días de estada de todos los egresos del servicio como en REM 20)
         if (!r.isCurrentlyHospitalized && r.ymdEgreso && r.ymdEgreso >= start && r.ymdEgreso <= end) {
           const cond = r.condicionEgresoClean.toLowerCase();
+          totalDiasEstada += r.calculatedDays;
           if (cond.includes('traslado servicio')) {
             totalTraslados++;
+            totalDiasTraslados += r.calculatedDays;
           } else {
             totalEgresosNetos++;
-            totalDiasEstada += r.calculatedDays;
+            if (r.ymdIngreso && r.ymdEgreso && r.ymdIngreso === r.ymdEgreso) sameDayCount++;
+            if (r.calculatedDays > 14) longStayCount++;
             if (cond.includes('fallecido') || cond.includes('óbito') || cond.includes('muerte')) {
               deceasedCount++;
             }
@@ -558,7 +760,9 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
                   total: 0,
                   medios: 0,
                   mujer: 0,
-                  infantil: 0,
+                  infantil_408: 0,
+                  infantil_410: 0,
+                  neonatologia: 0,
                   basicos: 0,
                   uti: 0,
                   uci: 0
@@ -596,14 +800,41 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
 
       const diffTimeMonitor = Math.abs(monitorEnd - monitorStart);
       const diffDaysMonitor = Math.ceil(diffTimeMonitor / (1000 * 60 * 60 * 24)) || 1;
-      
-      const camasHabilitadas = currentOccupancy.total_camas_habilitadas || 120;
-      const diasInhabilitados = (currentOccupancy.total_camas_inhabilitadas || 4) * diffDaysMonitor;
 
-      // Inpatient indicators calculation
-      const occupancyRate = ((totalBedDaysInPeriod / (camasHabilitadas * diffDaysMonitor)) * 100);
-      const rotationIndex = totalEgresosNetos > 0 ? (totalEgresosNetos / camasHabilitadas) : 0;
-      const subInterval = totalEgresosNetos > 0 ? ((camasHabilitadas * diffDaysMonitor - totalBedDaysInPeriod) / totalEgresosNetos) : 0;
+      let sumDispTab1 = 0, sumOcupTab1 = 0, sumInhabTab1 = 0, countDaysTab1 = 0;
+      cuadraturaRaw.forEach(r => {
+        const pDate = parseDDMMYYYY(r.fecha);
+        if (pDate && pDate >= monitorStart && pDate <= monitorEnd) {
+          countDaysTab1++;
+          const sums = sumCuadraturaForServices(r, selectedService);
+          sumDispTab1 += sums.disp;
+          sumOcupTab1 += sums.ocup;
+          sumInhabTab1 += sums.inhab;
+        }
+      });
+
+      const camasHabilitadas = sumDispTab1 > 0
+        ? Math.round(sumDispTab1 / (countDaysTab1 || 1))
+        : (currentOccupancy.total_camas_habilitadas || 120);
+      const diasInhabilitados = countDaysTab1 > 0
+        ? sumInhabTab1
+        : (currentOccupancy.total_camas_inhabilitadas || 4) * diffDaysMonitor;
+      const availableDaysTab1 = sumDispTab1 > 0 ? sumDispTab1 : (camasHabilitadas * diffDaysMonitor);
+      // Días Cama Ocupados según norma DEIS (desde el censo, por servicio filtrado)
+      let deisBedDaysTab1 = 0;
+      censoCleaned.forEach(r => {
+        if (selectedService && selectedService.length > 0 && !selectedService.includes('Todas')) {
+          if (!selectedService.includes(r.servicioIngresoClean)) return;
+        }
+        deisBedDaysTab1 += deisBedDays(r, start, end);
+      });
+      totalBedDaysInPeriod = deisBedDaysTab1;
+      const occupiedDaysTab1 = deisBedDaysTab1;
+
+      // Inpatient indicators calculation (Cuadratura MINSAL)
+      const occupancyRate = availableDaysTab1 > 0 ? ((occupiedDaysTab1 / availableDaysTab1) * 100) : 0;
+      const rotationIndex = (totalEgresosNetos > 0 && camasHabilitadas > 0) ? (totalEgresosNetos / camasHabilitadas) : 0;
+      const subInterval = totalEgresosNetos > 0 ? ((availableDaysTab1 - occupiedDaysTab1) / totalEgresosNetos) : 0;
       const lethalityRate = totalEgresosNetos > 0 ? ((deceasedCount / totalEgresosNetos) * 100) : 0;
 
       const sortedMonthlyData = Object.values(monthlyStats)
@@ -622,7 +853,11 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
         totalIngresos,
         totalEgresosNetos,
         totalDiasEstada,
+        avgStay: (totalEgresosNetos + ((!selectedService || selectedService.length === 0 || selectedService.includes('Todas')) ? 0 : totalTraslados)) > 0 ? (totalDiasEstada / (totalEgresosNetos + ((!selectedService || selectedService.length === 0 || selectedService.includes('Todas')) ? 0 : totalTraslados))) : 0,
+        sameDayRate: totalEgresosNetos > 0 ? ((sameDayCount / totalEgresosNetos) * 100) : 0,
+        longStayRate: totalEgresosNetos > 0 ? ((longStayCount / totalEgresosNetos) * 100) : 0,
         totalTraslados,
+        avgEstadaTraslados: totalTraslados > 0 ? (totalDiasTraslados / totalTraslados) : 0,
         totalBedDaysInPeriod,
         occupancyRate,
         rotationIndex,
@@ -661,6 +896,9 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
       ingresos: getPercentDiff(current.totalIngresos, previous?.totalIngresos),
       egresos: getPercentDiff(current.totalEgresosNetos, previous?.totalEgresosNetos),
       estada: getPercentDiff(current.totalDiasEstada, previous?.totalDiasEstada),
+      avgStay: getPercentDiff(current.avgStay, previous?.avgStay),
+      sameDayRate: getPercentDiff(current.sameDayRate, previous?.sameDayRate),
+      longStayRate: getPercentDiff(current.longStayRate, previous?.longStayRate),
       traslados: getPercentDiff(current.totalTraslados, previous?.totalTraslados),
       bedDays: getPercentDiff(current.totalBedDaysInPeriod, previous?.totalBedDaysInPeriod),
       occupancy: getPercentDiff(current.occupancyRate, previous?.occupancyRate),
@@ -674,20 +912,22 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
       previous,
       diffs
     };
-  }, [filteredCenso, startDate, endDate, currentOccupancy]);
+  }, [filteredCenso, censoCleaned, cuadraturaRaw, selectedService, prevPeriod, startDate, endDate, currentOccupancy]);
 
   // Donut segment calculations with pointer coordinates
   const donutSegments = useMemo(() => {
     const counts = metrics.current.serviceCounts;
-    const total = counts.medios + counts.mujer + counts.infantil + counts.basicos + counts.uti + counts.uci;
+    const total = counts.medios + counts.mujer + (counts.infantil_408 || 0) + (counts.infantil_410 || 0) + (counts.neonatologia || 0) + counts.basicos + counts.uti + counts.uci;
     
     const rawSegments = [
-      { name: 'Cuidados básicos', value: counts.basicos, color: '#0284c7', key: 'basicos' }, 
-      { name: 'Cuidados medios', value: counts.medios, color: '#1e3a8a', key: 'medios' }, 
-      { name: 'Mqx de la mujer', value: counts.mujer, color: '#f43f5e', key: 'mujer' }, 
-      { name: 'Mqx infantil', value: counts.infantil, color: '#f59e0b', key: 'infantil' }, 
-      { name: 'UCI', value: counts.uci, color: '#10b981', key: 'uci' }, 
-      { name: 'UTI', value: counts.uti, color: '#8b5cf6', key: 'uti' } 
+      { name: getRemServiceLabel('basicos', endDate), value: counts.basicos, color: '#0284c7', key: 'basicos' }, 
+      { name: getRemServiceLabel('medios', endDate), value: counts.medios, color: '#1e3a8a', key: 'medios' }, 
+      { name: getRemServiceLabel('maternidad', endDate), value: counts.mujer, color: '#f43f5e', key: 'mujer' }, 
+      { name: '408 - Área Médica Pediátrica Cuidados Medios', value: counts.infantil_408 || 0, color: '#f59e0b', key: 'infantil_408' }, 
+      { name: '410 - Área Médico-Quirúrgica Pediátrica Cuidados Medios', value: counts.infantil_410 || 0, color: '#ea580c', key: 'infantil_410' },
+      { name: getRemServiceLabel('neonatologia', endDate), value: counts.neonatologia || 0, color: '#0d9488', key: 'neonatologia' },
+      { name: getRemServiceLabel('uci', endDate), value: counts.uci, color: '#10b981', key: 'uci' }, 
+      { name: getRemServiceLabel('uti', endDate), value: counts.uti, color: '#8b5cf6', key: 'uti' } 
     ];
 
     if (total === 0) {
@@ -892,7 +1132,10 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
       let totalEgresosNetos = 0;
       let totalDiasEstada = 0;
       let deceasedCount = 0;
+      let sameDayCount = 0;
+      let longStayCount = 0;
       let totalTraslados = 0;
+      let totalDiasTraslados = 0;
       let totalBedDaysInPeriod = 0;
 
       const monitorStart = new Date(start + 'T00:00:00');
@@ -905,79 +1148,29 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
       let sumOcupadasCamas = 0;
       let sumInhabilCamas = 0;
       let countDays = 0;
+      let activeServiceDays = 0;
       
       cuadraturaRaw.forEach(r => {
         const pDate = parseDDMMYYYY(r.fecha);
         if (pDate && pDate >= monitorStart && pDate <= monitorEnd) {
           countDays++;
-          if (serviceFilter === 'Todas') {
-            sumHabilCamas += r.total_camas_habilitadas || 0;
-            sumOcupadasCamas += r.total_camas_ocupadas || 0;
-            sumInhabilCamas += r.total_camas_inhabilitadas || 0;
-          } else {
-            const s = serviceFilter.toLowerCase();
-            if (s.includes('basico') || s.includes('básico')) {
-              sumHabilCamas += r.cuidados_basicos_disponibles || 0;
-              sumOcupadasCamas += r.cuidados_basicos_ocupadas || 0;
-              sumInhabilCamas += r.cuidados_basicos_inhabilitadas || 0;
-            } else if (s.includes('medio')) {
-              sumHabilCamas += r.cuidados_medios_disponibles || 0;
-              sumOcupadasCamas += r.cuidados_medios_ocupadas || 0;
-              sumInhabilCamas += r.cuidados_medios_inhabilitadas || 0;
-            } else if (s.includes('uci') || s.includes('intensivo')) {
-              sumHabilCamas += r.uci_disponibles || 0;
-              sumOcupadasCamas += r.uci_ocupadas || 0;
-              sumInhabilCamas += r.uci_inhabilitadas || 0;
-            } else if (s.includes('uti') || s.includes('intermedio')) {
-              sumHabilCamas += r.uti_disponibles || 0;
-              sumOcupadasCamas += r.uti_ocupadas || 0;
-              sumInhabilCamas += r.uti_inhabilitadas || 0;
-            } else if (s.includes('mater') || s.includes('mujer') || s.includes('obstet') || s.includes('ginec')) {
-              sumHabilCamas += r.maternidad_disponibles || 0;
-              sumOcupadasCamas += r.maternidad_ocupadas || 0;
-              sumInhabilCamas += r.maternidad_inhabilitadas || 0;
-            } else if (s.includes('pediat') || s.includes('infantil')) {
-              sumHabilCamas += r.infantil_disponibles || 0;
-              sumOcupadasCamas += r.infantil_ocupadas || 0;
-              sumInhabilCamas += r.infantil_inhabilitadas || 0;
-            } else if (s.includes('neo') || s.includes('cuna')) {
-              sumHabilCamas += r.neonatologia_disponibles || 0;
-              sumOcupadasCamas += r.neonatologia_ocupadas || 0;
-              sumInhabilCamas += r.neonatologia_inhabilitadas || 0;
-            } else {
-              sumHabilCamas += r.total_camas_habilitadas || 0;
-              sumOcupadasCamas += r.total_camas_ocupadas || 0;
-              sumInhabilCamas += r.total_camas_inhabilitadas || 0;
-            }
-          }
+          const sums = sumCuadraturaForServices(r, serviceFilter);
+          sumHabilCamas += sums.disp;
+          sumOcupadasCamas += sums.ocup;
+          sumInhabilCamas += sums.inhab;
+          if (sums.disp > 0 || sums.ocup > 0) activeServiceDays++;
         }
       });
 
-      let camasHabilitadas = 120;
-      let diasInhabilitados = 4 * diffDaysMonitor;
-
-      if (sumHabilCamas > 0) {
-        camasHabilitadas = Math.round(sumHabilCamas / (countDays || 1));
-        diasInhabilitados = sumInhabilCamas;
-      } else {
-        // Fallback to static rules
-        let defaultInhabilitadas = 4;
-        if (serviceFilter !== 'Todas') {
-          const s = serviceFilter.toLowerCase();
-          if (s.includes('pediat') || s.includes('infantil')) { camasHabilitadas = 15; defaultInhabilitadas = 1; }
-          else if (s.includes('mater') || s.includes('mujer') || s.includes('ginec')) { camasHabilitadas = 20; defaultInhabilitadas = 1; }
-          else if (s.includes('intensivo') || s.includes('uci')) { camasHabilitadas = 6; defaultInhabilitadas = 0; }
-          else if (s.includes('intermedio') || s.includes('uti')) { camasHabilitadas = 8; defaultInhabilitadas = 0; }
-          else if (s.includes('básico') || s.includes('basico')) { camasHabilitadas = 25; defaultInhabilitadas = 1; }
-          else { camasHabilitadas = 46; defaultInhabilitadas = 1; }
-        }
-        diasInhabilitados = defaultInhabilitadas * diffDaysMonitor;
-      }
+      const camasHabilitadas = sumHabilCamas > 0
+        ? Math.round(sumHabilCamas / (activeServiceDays || countDays || 1))
+        : 0;
+      const diasInhabilitados = sumInhabilCamas;
 
       censoCleaned.forEach(r => {
         // Apply service filter
-        if (serviceFilter !== 'Todas') {
-          if (r.servicioIngresoClean !== serviceFilter && r.servicioEgresoClean !== serviceFilter) return;
+        if (!isAllServicesFilter(serviceFilter)) {
+          if (!matchesServiceFilter(r.servicioIngresoClean, serviceFilter) && !matchesServiceFilter(r.servicioEgresoClean, serviceFilter)) return;
         }
 
         // A. Ingresos in period
@@ -985,14 +1178,17 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
           totalIngresos++;
         }
 
-        // B. Egresos in period (net egresos)
+        // B. Egresos in period (net egresos para conteo de pacientes, pero suma días de estada de todos los egresos del servicio como en REM 20)
         if (!r.isCurrentlyHospitalized && r.ymdEgreso && r.ymdEgreso >= start && r.ymdEgreso <= end) {
           const cond = r.condicionEgresoClean.toLowerCase();
+          totalDiasEstada += r.calculatedDays;
           if (cond.includes('traslado servicio')) {
             totalTraslados++;
+            totalDiasTraslados += r.calculatedDays;
           } else {
             totalEgresosNetos++;
-            totalDiasEstada += r.calculatedDays;
+            if (r.ymdIngreso && r.ymdEgreso && r.ymdIngreso === r.ymdEgreso) sameDayCount++;
+            if (r.calculatedDays > 14) longStayCount++;
             if (cond.includes('fallecido') || cond.includes('óbito') || cond.includes('muerte')) {
                deceasedCount++;
             }
@@ -1019,8 +1215,15 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
         }
       });
 
-      const availableBedDays = sumHabilCamas > 0 ? sumHabilCamas : (camasHabilitadas * diffDaysMonitor);
-      const occupiedBedDays = sumHabilCamas > 0 ? sumOcupadasCamas : totalBedDaysInPeriod;
+      const availableBedDays = sumHabilCamas;
+      // Días Cama Ocupados según norma DEIS (calculados desde el censo, no desde la cuadratura)
+      let occupiedBedDays = 0;
+      censoCleaned.forEach(r => {
+        if (!isAllServicesFilter(serviceFilter)) {
+          if (!matchesServiceFilter(r.servicioIngresoClean, serviceFilter) && !matchesServiceFilter(r.servicioEgresoClean, serviceFilter)) return;
+        }
+        occupiedBedDays += deisBedDays(r, start, end);
+      });
 
       const occupancyRate = availableBedDays > 0 ? ((occupiedBedDays / availableBedDays) * 100) : 0;
       const rotationIndex = camasHabilitadas > 0 ? (totalEgresosNetos / camasHabilitadas) : 0;
@@ -1029,10 +1232,15 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
 
       return {
         camasHabilitadas,
+        availableBedDays,
+        occupiedBedDays,
         diasInhabilitados,
         totalIngresos,
         totalEgresosNetos,
         totalDiasEstada,
+        avgStay: (totalEgresosNetos + (isAllServicesFilter(serviceFilter) ? 0 : totalTraslados)) > 0 ? (totalDiasEstada / (totalEgresosNetos + (isAllServicesFilter(serviceFilter) ? 0 : totalTraslados))) : 0,
+        sameDayRate: totalEgresosNetos > 0 ? ((sameDayCount / totalEgresosNetos) * 100) : 0,
+        longStayRate: totalEgresosNetos > 0 ? ((longStayCount / totalEgresosNetos) * 100) : 0,
         totalTraslados,
         totalBedDaysInPeriod: occupiedBedDays,
         occupancyRate,
@@ -1063,6 +1271,9 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
       ingresos: getPercentDiff(current.totalIngresos, previous?.totalIngresos),
       egresos: getPercentDiff(current.totalEgresosNetos, previous?.totalEgresosNetos),
       estada: getPercentDiff(current.totalDiasEstada, previous?.totalDiasEstada),
+      avgStay: getPercentDiff(current.avgStay, previous?.avgStay),
+      sameDayRate: getPercentDiff(current.sameDayRate, previous?.sameDayRate),
+      longStayRate: getPercentDiff(current.longStayRate, previous?.longStayRate),
       traslados: getPercentDiff(current.totalTraslados, previous?.totalTraslados),
       bedDays: getPercentDiff(current.totalBedDaysInPeriod, previous?.totalBedDaysInPeriod),
       occupancy: getPercentDiff(current.occupancyRate, previous?.occupancyRate),
@@ -1105,7 +1316,10 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
       let totalEgresosNetos = 0;
       let totalDiasEstada = 0;
       let deceasedCount = 0;
+      let sameDayCount = 0;
+      let longStayCount = 0;
       let totalBedDaysInPeriod = 0;
+      let totalTrasladosC2 = 0; // egresos por traslado interno (denominador del promedio por servicio)
 
       const monitorStart = new Date(start + 'T00:00:00');
       const monitorEnd = new Date(end + 'T23:59:59');
@@ -1117,78 +1331,28 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
       let sumOcupadasCamas = 0;
       let sumInhabilCamas = 0;
       let countDays = 0;
+      let activeServiceDays = 0;
       
       cuadraturaRaw.forEach(r => {
         const pDate = parseDDMMYYYY(r.fecha);
         if (pDate && pDate >= monitorStart && pDate <= monitorEnd) {
           countDays++;
-          if (serviceFilter === 'Todas') {
-            sumHabilCamas += r.total_camas_habilitadas || 0;
-            sumOcupadasCamas += r.total_camas_ocupadas || 0;
-            sumInhabilCamas += r.total_camas_inhabilitadas || 0;
-          } else {
-            const s = serviceFilter.toLowerCase();
-            if (s.includes('basico') || s.includes('básico')) {
-              sumHabilCamas += r.cuidados_basicos_disponibles || 0;
-              sumOcupadasCamas += r.cuidados_basicos_ocupadas || 0;
-              sumInhabilCamas += r.cuidados_basicos_inhabilitadas || 0;
-            } else if (s.includes('medio')) {
-              sumHabilCamas += r.cuidados_medios_disponibles || 0;
-              sumOcupadasCamas += r.cuidados_medios_ocupadas || 0;
-              sumInhabilCamas += r.cuidados_medios_inhabilitadas || 0;
-            } else if (s.includes('uci') || s.includes('intensivo')) {
-              sumHabilCamas += r.uci_disponibles || 0;
-              sumOcupadasCamas += r.uci_ocupadas || 0;
-              sumInhabilCamas += r.uci_inhabilitadas || 0;
-            } else if (s.includes('uti') || s.includes('intermedio')) {
-              sumHabilCamas += r.uti_disponibles || 0;
-              sumOcupadasCamas += r.uti_ocupadas || 0;
-              sumInhabilCamas += r.uti_inhabilitadas || 0;
-            } else if (s.includes('mater') || s.includes('mujer') || s.includes('obstet') || s.includes('ginec')) {
-              sumHabilCamas += r.maternidad_disponibles || 0;
-              sumOcupadasCamas += r.maternidad_ocupadas || 0;
-              sumInhabilCamas += r.maternidad_inhabilitadas || 0;
-            } else if (s.includes('pediat') || s.includes('infantil')) {
-              sumHabilCamas += r.infantil_disponibles || 0;
-              sumOcupadasCamas += r.infantil_ocupadas || 0;
-              sumInhabilCamas += r.infantil_inhabilitadas || 0;
-            } else if (s.includes('neo') || s.includes('cuna')) {
-              sumHabilCamas += r.neonatologia_disponibles || 0;
-              sumOcupadasCamas += r.neonatologia_ocupadas || 0;
-              sumInhabilCamas += r.neonatologia_inhabilitadas || 0;
-            } else {
-              sumHabilCamas += r.total_camas_habilitadas || 0;
-              sumOcupadasCamas += r.total_camas_ocupadas || 0;
-              sumInhabilCamas += r.total_camas_inhabilitadas || 0;
-            }
-          }
+          const sums = sumCuadraturaForServices(r, serviceFilter);
+          sumHabilCamas += sums.disp;
+          sumOcupadasCamas += sums.ocup;
+          sumInhabilCamas += sums.inhab;
+          if (sums.disp > 0 || sums.ocup > 0) activeServiceDays++;
         }
       });
 
-      let camasHabilitadas = 120;
-      let diasInhabilitados = 4 * diffDaysMonitor;
-
-      if (sumHabilCamas > 0) {
-        camasHabilitadas = Math.round(sumHabilCamas / (countDays || 1));
-        diasInhabilitados = sumInhabilCamas;
-      } else {
-        // Fallback to static rules
-        let defaultInhabilitadas = 4;
-        if (serviceFilter !== 'Todas') {
-          const s = serviceFilter.toLowerCase();
-          if (s.includes('pediat') || s.includes('infantil')) { camasHabilitadas = 15; defaultInhabilitadas = 1; }
-          else if (s.includes('mater') || s.includes('mujer') || s.includes('ginec')) { camasHabilitadas = 20; defaultInhabilitadas = 1; }
-          else if (s.includes('intensivo') || s.includes('uci')) { camasHabilitadas = 6; defaultInhabilitadas = 0; }
-          else if (s.includes('intermedio') || s.includes('uti')) { camasHabilitadas = 8; defaultInhabilitadas = 0; }
-          else if (s.includes('básico') || s.includes('basico')) { camasHabilitadas = 25; defaultInhabilitadas = 1; }
-          else { camasHabilitadas = 46; defaultInhabilitadas = 1; }
-        }
-        diasInhabilitados = defaultInhabilitadas * diffDaysMonitor;
-      }
+      const camasHabilitadas = sumHabilCamas > 0
+        ? Math.round(sumHabilCamas / (activeServiceDays || countDays || 1))
+        : 0;
+      const diasInhabilitados = sumInhabilCamas;
 
       censoCleaned.forEach(r => {
-        if (serviceFilter !== 'Todas') {
-          if (r.servicioIngresoClean !== serviceFilter && r.servicioEgresoClean !== serviceFilter) return;
+        if (!isAllServicesFilter(serviceFilter)) {
+          if (!matchesServiceFilter(r.servicioIngresoClean, serviceFilter) && !matchesServiceFilter(r.servicioEgresoClean, serviceFilter)) return;
         }
 
         if (r.ymdIngreso && r.ymdIngreso >= start && r.ymdIngreso <= end) {
@@ -1197,9 +1361,12 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
 
         if (!r.isCurrentlyHospitalized && r.ymdEgreso && r.ymdEgreso >= start && r.ymdEgreso <= end) {
           const cond = r.condicionEgresoClean.toLowerCase();
+          totalDiasEstada += r.calculatedDays;
+          if (cond.includes('traslado servicio')) totalTrasladosC2++;
           if (!cond.includes('traslado servicio')) {
             totalEgresosNetos++;
-            totalDiasEstada += r.calculatedDays;
+            if (r.ymdIngreso && r.ymdEgreso && r.ymdIngreso === r.ymdEgreso) sameDayCount++;
+            if (r.calculatedDays > 14) longStayCount++;
             if (cond.includes('fallecido') || cond.includes('óbito') || cond.includes('muerte')) {
                deceasedCount++;
             }
@@ -1225,8 +1392,15 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
         }
       });
 
-      const availableBedDays = sumHabilCamas > 0 ? sumHabilCamas : (camasHabilitadas * diffDaysMonitor);
-      const occupiedBedDays = sumHabilCamas > 0 ? sumOcupadasCamas : totalBedDaysInPeriod;
+      const availableBedDays = sumHabilCamas;
+      // Días Cama Ocupados según norma DEIS (calculados desde el censo, no desde la cuadratura)
+      let occupiedBedDays = 0;
+      censoCleaned.forEach(r => {
+        if (!isAllServicesFilter(serviceFilter)) {
+          if (!matchesServiceFilter(r.servicioIngresoClean, serviceFilter) && !matchesServiceFilter(r.servicioEgresoClean, serviceFilter)) return;
+        }
+        occupiedBedDays += deisBedDays(r, start, end);
+      });
 
       const occupancyRate = availableBedDays > 0 ? ((occupiedBedDays / availableBedDays) * 100) : 0;
       const rotationIndex = camasHabilitadas > 0 ? (totalEgresosNetos / camasHabilitadas) : 0;
@@ -1235,10 +1409,15 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
 
       return {
         camasHabilitadas,
+        availableBedDays,
+        occupiedBedDays,
         diasInhabilitados,
         totalIngresos,
         totalEgresosNetos,
         totalDiasEstada,
+        avgStay: (totalEgresosNetos + (isAllServicesFilter(serviceFilter) ? 0 : totalTrasladosC2)) > 0 ? (totalDiasEstada / (totalEgresosNetos + (isAllServicesFilter(serviceFilter) ? 0 : totalTrasladosC2))) : 0,
+        sameDayRate: totalEgresosNetos > 0 ? ((sameDayCount / totalEgresosNetos) * 100) : 0,
+        longStayRate: totalEgresosNetos > 0 ? ((longStayCount / totalEgresosNetos) * 100) : 0,
         occupancyRate,
         rotationIndex,
         subInterval,
@@ -1246,13 +1425,43 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
       };
     };
 
+    const activeIndividualServices = isAllServicesFilter(selectedClinicalService)
+      ? []
+      : (Array.isArray(selectedClinicalService) ? selectedClinicalService.filter(s => s !== 'Todas') : [selectedClinicalService]);
+
     return monthsList.map(m => {
       const res = computeClinicalMetrics(m.start, m.end, selectedClinicalService);
+      const byService = {};
+      if (activeIndividualServices.length > 1) {
+        activeIndividualServices.forEach((srv, idx) => {
+          const sRes = computeClinicalMetrics(m.start, m.end, [srv]);
+          byService[`s_${idx}`] = {
+            disponibles: sRes.availableBedDays,
+            prom_camas: sRes.camasHabilitadas,
+            ocupados: sRes.occupiedBedDays,
+            estabCamas: sRes.availableBedDays,
+            inhabilitados: sRes.diasInhabilitados,
+            rotacion: sRes.rotationIndex,
+            sustitucion: sRes.subInterval,
+            ocupacion: sRes.occupancyRate,
+            letalidad: sRes.lethalityRate,
+            egresos: sRes.totalEgresosNetos,
+            ingresos: sRes.totalIngresos,
+            estada: sRes.totalDiasEstada,
+            prom_estada: sRes.avgStay,
+            mismo_dia_pct: sRes.sameDayRate,
+            prolongada_pct: sRes.longStayRate
+          };
+        });
+      }
       return {
         key: m.key,
         label: m.shortLabel,
         fullLabel: m.fullLabel,
-        disponibles: res.camasHabilitadas,
+        disponibles: res.availableBedDays,
+        prom_camas: res.camasHabilitadas,
+        ocupados: res.occupiedBedDays,
+        estabCamas: res.availableBedDays,
         inhabilitados: res.diasInhabilitados,
         rotacion: res.rotationIndex,
         sustitucion: res.subInterval,
@@ -1260,7 +1469,11 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
         letalidad: res.lethalityRate,
         egresos: res.totalEgresosNetos,
         ingresos: res.totalIngresos,
-        estada: res.totalDiasEstada
+        estada: res.totalDiasEstada,
+        prom_estada: res.avgStay,
+        mismo_dia_pct: res.sameDayRate,
+        prolongada_pct: res.longStayRate,
+        byService
       };
     });
   }, [censoCleaned, cuadraturaRaw, selectedClinicalService]);
@@ -1333,13 +1546,14 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
 
     const mapService = (srv) => {
       const s = (srv || '').trim().toLowerCase();
-      if (s.includes('basico') || s.includes('básico') || s.includes('403')) return 'MQ CUIDADOS BÁSICOS (403)';
-      if (s.includes('medio') || s.includes('404')) return 'MQ CUIDADOS MEDIOS (404)';
-      if (s.includes('mater') || s.includes('mujer') || s.includes('416')) return 'MQ DE LA MUJER (416)';
-      if (s.includes('uci') || s.includes('intensivo') || s.includes('405')) return 'UCI (405)';
-      if (s.includes('uti') || s.includes('intermedio') || s.includes('406')) return 'UTI (406)';
-      if (s.includes('infantil') || s.includes('pediat') || s.includes('408')) return 'MQ INFANTIL (408)';
-      if (s.includes('neo') || s.includes('cuna')) return 'NEONATOLOGÍA';
+      if (s.startsWith('413') || s.includes('neo') || s.includes('cuna')) return 'NEONATOLOGÍA (413)';
+      if (s.startsWith('410') || s.includes('médico-quirúrgica pediátrica')) return 'MQ INFANTIL (410)';
+      if (s.startsWith('408') || s.includes('infantil') || s.includes('pediat')) return 'MQ INFANTIL (408)';
+      if (s.startsWith('405') || s.includes('uci') || s.includes('intensivo')) return 'UCI (405)';
+      if (s.startsWith('406') || s.includes('uti') || s.includes('intermedio')) return 'UTI (406)';
+      if (s.startsWith('416') || s.includes('mater') || s.includes('mujer') || s.includes('obstet')) return 'MQ DE LA MUJER (416)';
+      if (s.startsWith('403') || s.includes('basico') || s.includes('básico')) return 'MQ CUIDADOS BÁSICOS (403)';
+      if (s.startsWith('404') || s.includes('medio')) return 'MQ CUIDADOS MEDIOS (404)';
       return srv || 'Otros Servicios';
     };
 
@@ -1376,7 +1590,7 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
       if (!pIn) return;
 
       const ptype = getPatientType(r);
-      const srvMapped = mapService(r.servicio_ingreso);
+      const srvMapped = mapService(r.servicioIngresoClean);
       const cc = r.cuenta_corriente || r.id || `temp-${Math.random()}`;
       // Clave de deduplicación: RUT o cuenta corriente como fallback
       const rutKey = r.rut_paciente || r.cuenta_corriente || r.recordId;
@@ -1399,33 +1613,39 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
           const oEnd   = pEgRaw > monitorEnd ? monitorEnd : pEgRaw;
 
           if (oStart <= oEnd) {
-            let diffTime = oEnd.getTime() - oStart.getTime();
-            // +1 día para contar INCLUSIVE (misma lógica que el cursor del set)
-            let diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24)) + 1;
-            if (diffDays <= 0) diffDays = 1;
+            const isSameDay = r.ymdIngreso && r.ymdEgreso && r.ymdIngreso === r.ymdEgreso;
+            // Norma DEIS: Fecha Egreso - Fecha Ingreso (no suma el día de egreso salvo que siga hospitalizado después de monitorEnd; mismo día = 1)
+            const effectiveEnd = (!r.isCurrentlyHospitalized && pEgRaw <= monitorEnd && !isSameDay)
+              ? new Date(oEnd.getTime() - 24 * 60 * 60 * 1000)
+              : oEnd;
 
-            if (!activeMap.has(key)) {
-              activeMap.set(key, { patients: new Set(), bedDays: 0 });
+            if (oStart <= effectiveEnd) {
+              let diffTime = effectiveEnd.getTime() - oStart.getTime();
+              let diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24)) + 1;
+              if (diffDays <= 0) diffDays = 1;
+
+              if (!activeMap.has(key)) {
+                activeMap.set(key, { patients: new Set(), bedDays: 0 });
+              }
+              const group = activeMap.get(key);
+              group.patients.add(cc);
+              group.bedDays += diffDays;
+
+              const cursor = new Date(oStart);
+              while (cursor <= effectiveEnd) {
+                uniquePatientDayGlobal.add(
+                  `${rutKey}-${cursor.getFullYear()}-${cursor.getMonth()}-${cursor.getDate()}`
+                );
+                cursor.setDate(cursor.getDate() + 1);
+              }
+
+              activePatientsList.push({
+                ...r,
+                Categoria_Edad: ptype,
+                Servicio_Mapeado: srvMapped,
+                Dias_Cama_Periodo: diffDays
+              });
             }
-            const group = activeMap.get(key);
-            group.patients.add(cc);
-            group.bedDays += diffDays;
-
-            // Deduplicación global por RUT+fecha — idéntica al REM 20
-            const cursor = new Date(oStart);
-            while (cursor <= oEnd) {
-              uniquePatientDayGlobal.add(
-                `${rutKey}-${cursor.getFullYear()}-${cursor.getMonth()}-${cursor.getDate()}`
-              );
-              cursor.setDate(cursor.getDate() + 1);
-            }
-
-            activePatientsList.push({
-              ...r,
-              Categoria_Edad: ptype,
-              Servicio_Mapeado: srvMapped,
-              Dias_Cama_Periodo: diffDays
-            });
           }
         }
       }
@@ -1662,7 +1882,7 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
   // (toggle logic now handled inside <MultiSelectDropdown />)
 
   // renderMultiSelect → now delegated to <MultiSelectDropdown /> component above
-  const renderMultiSelect = (label, selectedValues, setSelectedValues, options, placeholder, dropdownKey) => (
+  const renderMultiSelect = (label, selectedValues, setSelectedValues, options, placeholder, dropdownKey, formatOption) => (
     <MultiSelectDropdown
       label={label}
       selectedValues={selectedValues}
@@ -1672,6 +1892,7 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
       dropdownKey={dropdownKey}
       activeDropdown={activeDropdown}
       setActiveDropdown={setActiveDropdown}
+      formatOption={formatOption}
     />
   );
 
@@ -1730,10 +1951,13 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
     // Un paciente que pasa por 3 servicios tiene 3 registros, pero solo ocupa
     // 1 cama física por día → necesitamos contar días únicos por RUT.
     const uniquePatientDaySet = new Set();
+    let diasCamaOcupadasDEIS = 0; // Días cama ocupados según norma DEIS (desde el censo)
 
     censoCleaned.forEach(r => {
       const inServiceIngreso = selectedRemService === 'Todas' || r.servicioIngresoClean === selectedRemService;
       const inServiceEgreso  = selectedRemService === 'Todas' || r.servicioEgresoClean  === selectedRemService;
+
+      if (inServiceIngreso) diasCamaOcupadasDEIS += deisBedDays(r, startDate, endDate);
 
       // 1. Existencia Mes Anterior
       if (inServiceIngreso) {
@@ -1803,45 +2027,14 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
         }
       }
 
-      // 5. Días Cama Ocupados — DEDUPLICADO por RUT+fecha (metodología MINSAL)
-      // Solo cuenta cada día una vez por paciente, independiente de cuántos
-      // servicios haya recorrido. Elimina el sobreconteo de traslados internos.
-      if (inServiceIngreso || inServiceEgreso) {
-        const pIngreso = r.parsedIngreso;
-        if (pIngreso && pIngreso <= monitorEnd) {
-          const pEgreso = r.isCurrentlyHospitalized ? new Date() : r.parsedEgreso;
-          if (pEgreso && pEgreso >= monitorStart) {
-            const overlapStart = pIngreso < monitorStart ? monitorStart : pIngreso;
-            const overlapEnd   = pEgreso  > monitorEnd   ? monitorEnd   : pEgreso;
-
-            if (overlapStart <= overlapEnd) {
-              // Clave de deduplicación: RUT del paciente o Cuenta Corriente (Hospitalización) + fecha del día
-              const rutKey = r.rut_paciente || r.cuenta_corriente || r.recordId;
-              const cursor = new Date(overlapStart);
-              while (cursor <= overlapEnd) {
-                const dayKey = `${rutKey}-${cursor.getFullYear()}-${cursor.getMonth()}-${cursor.getDate()}`;
-                uniquePatientDaySet.add(dayKey);
-                cursor.setDate(cursor.getDate() + 1);
-              }
-            }
-          }
-        }
-      }
-
-      // 6. Días de Estada (solo egresos netos, excluye traslados)
+      // 5. Días de Estada (todos los egresos del servicio: Altas + Traslados a otro Servicio + Fallecidos, según Manual REM 20 DEIS)
       if (inServiceEgreso) {
         const pEgreso = r.parsedEgreso;
         if (!r.isCurrentlyHospitalized && pEgreso && pEgreso >= monitorStart && pEgreso <= monitorEnd) {
-          const cond = r.condicionEgresoClean.toLowerCase();
-          if (!cond.includes('traslado servicio')) {
-            totalDiasEstada += r.calculatedDays;
-          }
+          totalDiasEstada += r.calculatedDays;
         }
       }
     });
-
-    // El conteo de días cama es el tamaño del Set deduplicado
-    const totalBedDaysDedup = uniquePatientDaySet.size;
 
     const totalIngresos = ingresosUrgencia + ingresosCma + ingresosCae + ingresosOtrosHospitales + ingresosOtraProcedencia + ingresosMismoHospital;
     const totalEgresos  = egresosAlta + egresosTraslado + egresosFallecidos;
@@ -1853,68 +2046,27 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
     let diasCamaDisponibles = 0;
     let diasCamaOcupadas = 0;
     let countCuadraturaDays = 0;
+    let activeRemServiceDays = 0;
 
     cuadraturaRaw.forEach(r => {
       const pDate = parseDDMMYYYY(r.fecha);
       if (pDate && pDate >= monitorStart && pDate <= monitorEnd) {
         countCuadraturaDays++;
-        if (selectedRemService === 'Todas') {
-          diasCamaDisponibles += r.total_camas_habilitadas || 0;
-          // diasCamaOcupadas omitido para forzar el uso del totalBedDaysDedup (Censo de pacientes)
-        } else {
-          const s = selectedRemService.toLowerCase();
-          if (s.includes('basico') || s.includes('básico')) {
-            diasCamaDisponibles += r.cuidados_basicos_disponibles || 0;
-          } else if (s.includes('medio')) {
-            diasCamaDisponibles += r.cuidados_medios_disponibles || 0;
-          } else if (s.includes('uci') || s.includes('intensivo')) {
-            diasCamaDisponibles += r.uci_disponibles || 0;
-          } else if (s.includes('uti') || s.includes('intermedio')) {
-            diasCamaDisponibles += r.uti_disponibles || 0;
-          } else if (s.includes('mater') || s.includes('mujer') || s.includes('obstet') || s.includes('ginec')) {
-            diasCamaDisponibles += r.maternidad_disponibles || 0;
-          } else if (s.includes('pediat') || s.includes('infantil')) {
-            diasCamaDisponibles += r.infantil_disponibles || 0;
-          } else if (s.includes('neo') || s.includes('cuna')) {
-            diasCamaDisponibles += r.neonatologia_disponibles || 0;
-          } else {
-            diasCamaDisponibles += r.total_camas_habilitadas || 0;
-          }
-        }
+        const sums = sumCuadraturaForServices(r, selectedRemService);
+        diasCamaDisponibles += sums.disp;
+        if (sums.disp > 0 || sums.ocup > 0) activeRemServiceDays++;
       }
     });
+    diasCamaOcupadas = diasCamaOcupadasDEIS;
 
-    let camasHabilitadas = 120;
-    // divisor = número de días del periodo con registro en cuadratura.
-    // Si la cuadratura tiene >1 fila por día (ej: una por servicio), countCuadraturaDays
-    // se inflará. Para obtener el promedio real usamos diffDaysMonitor como divisor seguro
-    // cuando countCuadraturaDays supera la cantidad de días del periodo.
-    const divisor = (countCuadraturaDays > 0 && countCuadraturaDays <= diffDaysMonitor)
-      ? countCuadraturaDays
-      : diffDaysMonitor || 1;
+    const hasCuadraturaData = countCuadraturaDays > 0;
+    const divisor = activeRemServiceDays > 0
+      ? activeRemServiceDays
+      : ((hasCuadraturaData && countCuadraturaDays <= diffDaysMonitor) ? countCuadraturaDays : (diffDaysMonitor || 1));
 
-    if (diasCamaDisponibles > 0) {
-      camasHabilitadas = Math.round(diasCamaDisponibles / divisor);
-    } else {
-      if (selectedRemService !== 'Todas') {
-        const s = selectedRemService.toLowerCase();
-        if (s.includes('pediat') || s.includes('infantil')) { camasHabilitadas = 15; }
-        else if (s.includes('mater') || s.includes('mujer') || s.includes('ginec') || s.includes('obstet')) { camasHabilitadas = 20; }
-        else if (s.includes('intensivo') || s.includes('uci')) { camasHabilitadas = 6; }
-        else if (s.includes('intermedio') || s.includes('uti')) { camasHabilitadas = 8; }
-        else if (s.includes('básico') || s.includes('basico')) { camasHabilitadas = 25; }
-        else { camasHabilitadas = 46; }
-      }
-    }
-
-    // Días cama disponibles = camas habilitadas (promedio) × días del periodo.
-    // Se recalcula siempre desde camasHabilitadas para evitar que la acumulación
-    // cruda de cuadraturaRaw infle el total cuando hay múltiples registros por día.
-    diasCamaDisponibles = camasHabilitadas * diffDaysMonitor;
-
-    if (diasCamaOcupadas === 0) {
-      diasCamaOcupadas = totalBedDaysDedup;
-    }
+    const camasHabilitadas = (hasCuadraturaData && diasCamaDisponibles > 0)
+      ? Math.round(diasCamaDisponibles / divisor)
+      : 0;
 
     return {
       existenciaAnterior,
@@ -1935,7 +2087,8 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
       diasCamaOcupadas,
       diasEstadaTotal:  totalDiasEstada,
       diasEstadaBeneficiarios: totalDiasEstada,
-      camasHabilitadas
+      camasHabilitadas,
+      hasCuadraturaData
     };
   }, [censoCleaned, cuadraturaRaw, startDate, endDate, selectedRemService]);
 
@@ -1950,7 +2103,6 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
           <div>
             <div className="header-badges">
               <span className="live-status cyan-live"><span className="pulse-dot cyan-dot"></span> Censo y Camas</span>
-              <span className="api-badge cyan-api">API Minsal 2026</span>
               <span className="update-badge cyan-update">📅 Carga Diaria: {lastUpdatedCuadratura}</span>
             </div>
             <h1 className="portal-title text-glow-cyan">Atención Cerrada</h1>
@@ -1981,42 +2133,59 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
       <div className="portal-layout">
         {/* Collapsible Sidebar Filters with Premium Custom Multi-select checklist dropdowns */}
         <aside 
-          className={`portal-sidebar glass-card border-glow-cyan ${sidebarCollapsed ? 'collapsed' : ''}`}
+          className={`portal-sidebar glass-card border-glow-cyan ${(sidebarCollapsed && !sidebarPinned) ? 'collapsed' : ''}`}
+          onMouseEnter={() => setSidebarCollapsed(false)}
+          onMouseLeave={() => { if (!sidebarPinned && !activeDropdown) setSidebarCollapsed(true); }}
           style={{
-            width: sidebarCollapsed ? '0px' : '290px',
-            padding: sidebarCollapsed ? '0px' : '20px',
-            opacity: sidebarCollapsed ? 0 : 1,
-            overflow: sidebarCollapsed ? 'hidden' : 'visible',
-            transition: 'all 0.35s cubic-bezier(0.4, 0, 0.2, 1)',
-            border: sidebarCollapsed ? 'none' : '1px solid rgba(8, 145, 178, 0.1)',
-            boxShadow: sidebarCollapsed ? 'none' : '0 10px 30px rgba(0,0,0,0.05)',
+            width: (sidebarCollapsed && !sidebarPinned) ? '52px' : '290px',
+            padding: (sidebarCollapsed && !sidebarPinned) ? '16px 8px' : '20px',
+            opacity: 1,
+            overflow: (sidebarCollapsed && !sidebarPinned) ? 'hidden' : 'visible',
+            transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
+            border: '1px solid rgba(8, 145, 178, 0.15)',
+            boxShadow: '0 10px 30px rgba(0,0,0,0.05)',
             flexShrink: 0,
-            marginRight: sidebarCollapsed ? '0px' : '20px'
+            marginRight: '20px',
+            alignSelf: 'flex-start',
+            position: 'sticky',
+            top: '20px',
+            zIndex: 40
           }}
         >
-          <div className="sidebar-section-title text-glow-cyan" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Filter size={18} style={{ color: '#0891b2' }} /> <span>Período de Monitoreo</span>
+          {(sidebarCollapsed && !sidebarPinned) ? (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', paddingTop: '6px', cursor: 'pointer' }} title="Pasa el mouse para desplegar filtros">
+              <div style={{ background: '#0891b2', color: 'white', padding: '8px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Filter size={18} />
+              </div>
+              <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#0891b2', textTransform: 'uppercase', writingMode: 'vertical-rl', transform: 'rotate(180deg)', letterSpacing: '2px' }}>
+                FILTROS
+              </div>
             </div>
-            <button 
-              onClick={() => setSidebarCollapsed(true)}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#64748b',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '4px',
-                borderRadius: '6px',
-                transition: 'all 0.2s'
-              }}
-              title="Colapsar panel de filtros"
-            >
-              <ChevronLeft size={16} />
-            </button>
-          </div>
+          ) : (
+            <>
+              <div className="sidebar-section-title text-glow-cyan" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Filter size={18} style={{ color: '#0891b2' }} /> <span>Período de Monitoreo</span>
+                </div>
+                <button 
+                  onClick={() => setSidebarPinned(p => !p)}
+                  style={{
+                    background: sidebarPinned ? '#0891b2' : '#f1f5f9',
+                    border: 'none',
+                    color: sidebarPinned ? 'white' : '#64748b',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '6px',
+                    borderRadius: '8px',
+                    transition: 'all 0.2s'
+                  }}
+                  title={sidebarPinned ? 'Desfijar (auto-ocultar)' : 'Fijar panel de filtros'}
+                >
+                  <Pin size={14} />
+                </button>
+              </div>
 
           <div className="filter-item" style={{ position: 'relative', marginBottom: '14px' }}>
             <label style={{ display: 'block', fontSize: '0.68rem', fontWeight: 800, color: '#475569', marginBottom: '6px', letterSpacing: '0.05em', textTransform: 'uppercase' }}>DESDE</label>
@@ -2072,7 +2241,7 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
             />
           </div>
 
-          {renderMultiSelect('Servicio Clínico de Egreso', selectedService, setSelectedService, uniqueDropdowns.servicios, 'Todos los servicios clínicos', 'service')}
+          {renderMultiSelect('Servicio Clínico de Egreso', selectedService, setSelectedService, uniqueDropdowns.servicios, 'Todos los servicios clínicos', 'service', (o) => getRemServiceLabel(o, endDate))}
 
           {renderMultiSelect('Condición de Egreso', selectedCondicion, setSelectedCondicion, uniqueDropdowns.condiciones, 'Todas las condiciones (Sin traslados)', 'condicion')}
 
@@ -2094,11 +2263,13 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
               Universo total de {censoRaw.length.toLocaleString()} hospitalizaciones
             </p>
           </div>
+            </>
+          )}
         </aside>
 
         {/* Content Pane */}
         <main className="portal-content-pane" style={{ flex: 1, minWidth: 0 }}>
-          {sidebarCollapsed && (
+          {false && sidebarCollapsed && (
             <button 
               onClick={() => setSidebarCollapsed(false)}
               style={{
@@ -2142,322 +2313,13 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
                 <motion.div key="general_stats" initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -15 }} className="tab-pane-layout">
                   
                   {/* Clean Visual Presentation Grid (Image 1 replica style, reconfigured aesthetics) */}
-                  <div className="general-charts-dual-row" style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: '30px', alignItems: 'stretch' }}>
+                  <div className="general-charts-dual-row" style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '24px', alignItems: 'stretch' }}>
                     
                     {/* LEFT: Stacked Bar Card */}
-                    <div className="glass-card chart-container" style={{ padding: '24px', background: '#ffffff', boxShadow: '0 10px 40px -10px rgba(0,0,0,0.06)', borderRadius: '24px', border: '1px solid rgba(0,0,0,0.05)', marginBottom: 0 }}>
-                      <div className="chart-header" style={{ marginBottom: '20px', borderBottom: 'none' }}>
-                        <div>
-                          <h3 className="c-title" style={{ fontSize: '1.1rem', fontWeight: 900, color: '#1a365d' }}>Número de egresos según servicio clínico en el periodo</h3>
-                          <span style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>Hospital de Villarrica • Egresos netos acumulados por especialidad</span>
-                        </div>
-                      </div>
-
-                      <div style={{ position: 'relative', marginTop: '10px', height: '220px', width: '100%' }}>
-                        <svg viewBox="0 0 700 240" width="100%" height="100%" preserveAspectRatio="none" style={{ overflow: 'visible' }}>
-                              <line x1="50" y1="40" x2="650" y2="40" stroke="rgba(0,0,0,0.03)" strokeDasharray="3 3" />
-                              <line x1="50" y1="80" x2="650" y2="80" stroke="rgba(0,0,0,0.03)" strokeDasharray="3 3" />
-                              <line x1="50" y1="120" x2="650" y2="120" stroke="rgba(0,0,0,0.03)" strokeDasharray="3 3" />
-                              <line x1="50" y1="160" x2="650" y2="160" stroke="rgba(0,0,0,0.03)" strokeDasharray="3 3" />
-                              <line x1="50" y1="200" x2="650" y2="200" stroke="rgba(0,0,0,0.08)" />
-
-                              <text x="15" y="20" fill="#94a3b8" fontSize="7.5" fontWeight="800">Recuento</text>
-
-                              {(() => {
-                                const data = metrics.current.monthlyData;
-                                const maxTotal = Math.max(...data.map(d => d.total)) || 10;
-
-                                // Dynamic sizing and spacing to avoid cut off/empty space
-                                let barWidth = 56;
-                                let step = 580 / Math.max(1, data.length);
-                                let getX = (i) => 70 + i * step;
-
-                                if (data.length === 1) {
-                                  barWidth = 120;
-                                  getX = (i) => 350 - barWidth / 2;
-                                } else if (data.length === 2) {
-                                  barWidth = 90;
-                                  step = 280;
-                                  getX = (i) => 160 + i * step;
-                                } else if (data.length === 3) {
-                                  barWidth = 72;
-                                  step = 180;
-                                  getX = (i) => 130 + i * step;
-                                } else {
-                                  // Standard responsive layout for many bars
-                                  barWidth = 56;
-                                  step = 520 / (data.length - 1);
-                                  getX = (i) => 80 + i * step;
-                                }
-
-                                return (
-                                  <React.Fragment>
-                                    {data.map((m, i) => {
-                                      const x = getX(i);
-                                      const scale = 160 / maxTotal;
-                                      
-                                      const hUci = (m.uci || 0) * scale;
-                                      const hUti = (m.uti || 0) * scale;
-                                      const hBasicos = (m.basicos || 0) * scale;
-                                      const hMedios = (m.medios || 0) * scale;
-                                      const hMujer = (m.mujer || 0) * scale;
-                                      const hInfantil = (m.infantil || 0) * scale;
-
-                                      const yUci = 200 - hUci;
-                                      const yUti = yUci - hUti;
-                                      const yBasicos = yUti - hBasicos;
-                                      const yMedios = yBasicos - hMedios;
-                                      const yMujer = yMedios - hMujer;
-                                      const yInfantil = yMujer - hInfantil;
-
-                                      const segmentStyle = (key) => ({
-                                        opacity: hoveredService && hoveredService !== key ? 0.25 : 1,
-                                        cursor: 'pointer',
-                                        transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-                                        filter: hoveredService === key ? 'drop-shadow(0px 0px 4px rgba(0,0,0,0.15))' : 'none'
-                                      });
-
-                                      return (
-                                        <g key={i} className="stacked-bar-group">
-                                          {hUci > 0 && <rect x={x} y={yUci} width={barWidth} height={hUci} fill="#10b981" rx="2" style={segmentStyle('uci')} onMouseEnter={() => setHoveredService('uci')} onMouseLeave={() => setHoveredService(null)} />}
-                                          {hUti > 0 && <rect x={x} y={yUti} width={barWidth} height={hUti} fill="#8b5cf6" rx="2" style={segmentStyle('uti')} onMouseEnter={() => setHoveredService('uti')} onMouseLeave={() => setHoveredService(null)} />}
-                                          {hBasicos > 0 && <rect x={x} y={yBasicos} width={barWidth} height={hBasicos} fill="#0284c7" rx="2" style={segmentStyle('basicos')} onMouseEnter={() => setHoveredService('basicos')} onMouseLeave={() => setHoveredService(null)} />}
-                                          {hMedios > 0 && <rect x={x} y={yMedios} width={barWidth} height={hMedios} fill="#1e3a8a" rx="2" style={segmentStyle('medios')} onMouseEnter={() => setHoveredService('medios')} onMouseLeave={() => setHoveredService(null)} />}
-                                          {hMujer > 0 && <rect x={x} y={yMujer} width={barWidth} height={hMujer} fill="#f43f5e" rx="2" style={segmentStyle('mujer')} onMouseEnter={() => setHoveredService('mujer')} onMouseLeave={() => setHoveredService(null)} />}
-                                          {hInfantil > 0 && <rect x={x} y={yInfantil} width={barWidth} height={hInfantil} fill="#f59e0b" rx="3.5" style={segmentStyle('infantil')} onMouseEnter={() => setHoveredService('infantil')} onMouseLeave={() => setHoveredService(null)} />}
-
-                                          {/* In-bar segment counts with white contrast text */}
-                                          {m.medios > 20 && <text x={x + barWidth/2} y={yMedios + hMedios/2 + 3} fill="#fff" fontSize="8.2" fontWeight="950" textAnchor="middle" style={{ pointerEvents: 'none', opacity: hoveredService && hoveredService !== 'medios' ? 0.25 : 1 }}>{m.medios}</text>}
-                                          {m.mujer > 20 && <text x={x + barWidth/2} y={yMujer + hMujer/2 + 3} fill="#fff" fontSize="8.2" fontWeight="950" textAnchor="middle" style={{ pointerEvents: 'none', opacity: hoveredService && hoveredService !== 'mujer' ? 0.25 : 1 }}>{m.mujer}</text>}
-                                          {m.basicos > 15 && <text x={x + barWidth/2} y={yBasicos + hBasicos/2 + 3} fill="#fff" fontSize="8.2" fontWeight="950" textAnchor="middle" style={{ pointerEvents: 'none', opacity: hoveredService && hoveredService !== 'basicos' ? 0.25 : 1 }}>{m.basicos}</text>}
-
-                                          {/* Top Total Box */}
-                                          <g style={{ cursor: 'pointer' }} onMouseEnter={() => setHoveredStackMonth({ ...m, idx: i })} onMouseLeave={() => setHoveredStackMonth(null)}>
-                                            <rect x={x + barWidth/2 - 20} y={yInfantil - 18} width="40" height="12" fill="#1a365d" stroke="rgba(0,0,0,0.05)" strokeWidth="0.8" rx="4" ry="4" />
-                                            <text x={x + barWidth/2} y={yInfantil - 9} fill="#ffffff" fontSize="8" fontWeight="950" textAnchor="middle">{m.total}</text>
-                                          </g>
-
-                                          <text x={x + barWidth/2} y="215" fill="#64748b" fontSize="8.5" fontWeight="800" textAnchor="middle">{m.label}</text>
-                                        </g>
-                                      );
-                                    })}
-                                  </React.Fragment>
-                                );
-                              })()}
-                            </svg>
-                          </div>
-
-                        <AnimatePresence>
-                          {hoveredStackMonth && (
-                            <motion.div
-                              initial={{ opacity: 0, scale: 0.95, y: -10 }}
-                              animate={{ opacity: 1, scale: 1, y: 0 }}
-                              exit={{ opacity: 0, scale: 0.95 }}
-                              className="stacked-bar-tooltip glass-card"
-                              style={{
-                                position: 'absolute',
-                                left: `${Math.min(Math.max(hoveredStackMonth.idx * 80 + 30, 20), 450)}px`,
-                                top: '15px',
-                                padding: '14px 18px',
-                                background: 'rgba(255, 255, 255, 0.98)',
-                                border: '2px solid #1a365d',
-                                borderRadius: '16px',
-                                boxShadow: '0 10px 30px rgba(0, 0, 0, 0.08)',
-                                zIndex: 100,
-                                width: '220px',
-                                pointerEvents: 'none'
-                              }}
-                            >
-                              <span style={{ display: 'block', fontWeight: 800, fontSize: '0.86rem', color: '#1a365d', marginBottom: '6px', borderBottom: '1px solid rgba(0,0,0,0.06)', paddingBottom: '4px' }}>
-                                Período: {hoveredStackMonth.label}
-                              </span>
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.78rem', fontWeight: 700, color: '#475569' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                  <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ width: '6px', height: '6px', background: '#1e3a8a', borderRadius: '50%' }}></span> Medios:</span>
-                                  <strong style={{ color: '#1a365d' }}>{hoveredStackMonth.medios} egresos</strong>
-                                </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                  <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ width: '6px', height: '6px', background: '#f43f5e', borderRadius: '50%' }}></span> Mqx mujer:</span>
-                                  <strong style={{ color: '#1a365d' }}>{hoveredStackMonth.mujer} egresos</strong>
-                                </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                  <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ width: '6px', height: '6px', background: '#f59e0b', borderRadius: '50%' }}></span> Mqx infantil:</span>
-                                  <strong style={{ color: '#1a365d' }}>{hoveredStackMonth.infantil} egresos</strong>
-                                </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                  <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ width: '6px', height: '6px', background: '#0284c7', borderRadius: '50%' }}></span> Básicos:</span>
-                                  <strong style={{ color: '#1a365d' }}>{hoveredStackMonth.basicos} egresos</strong>
-                                </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                  <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ width: '6px', height: '6px', background: '#10b981', borderRadius: '50%' }}></span> UCI:</span>
-                                  <strong style={{ color: '#1a365d' }}>{hoveredStackMonth.uci || 0} egresos</strong>
-                                </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                  <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}><span style={{ width: '6px', height: '6px', background: '#8b5cf6', borderRadius: '50%' }}></span> UTI:</span>
-                                  <strong style={{ color: '#1a365d' }}>{hoveredStackMonth.uti || 0} egresos</strong>
-                                </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed rgba(0,0,0,0.08)', paddingTop: '6px', marginTop: '4px', fontWeight: 800 }}>
-                                  <span style={{ color: '#1a365d' }}>Total Egresos:</span>
-                                  <span style={{ color: '#1a365d' }}>{hoveredStackMonth.total} altas</span>
-                                </div>
-                              </div>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                      </div>
+                    <EgresosServicioMensualChart data={metrics.current.monthlyData} serviceCounts={metrics.current.serviceCounts} />
 
                     {/* RIGHT: Donut Chart Card */}
-                    <div className="glass-card chart-container" style={{ padding: '24px', background: '#ffffff', boxShadow: '0 10px 40px -10px rgba(0,0,0,0.06)', borderRadius: '24px', border: '1px solid rgba(0,0,0,0.05)', display: 'flex', flexDirection: 'column', height: '100%', marginBottom: 0 }}>
-                      <div className="chart-header" style={{ marginBottom: '16px', borderBottom: 'none', width: '100%' }}>
-                        <div style={{ textAlign: 'center', width: '100%' }}>
-                          <h3 className="c-title" style={{ fontSize: '1.05rem', fontWeight: 900, color: '#1a365d' }}>Distribución porcentual de egresos según servicio de egreso</h3>
-                        </div>
-                      </div>
-
-                      <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: '20px', width: '100%', flex: 1 }}>
-                        
-                        {/* Donut SVG Left Column */}
-                        <div style={{ width: '220px', height: '220px', position: 'relative', flexShrink: 0 }}>
-                          <svg width="100%" height="100%" viewBox="0 0 300 300" style={{ overflow: 'visible' }}>
-                            {donutSegments.map((seg, idx) => (
-                              <g key={idx}>
-                                <path 
-                                  d={seg.pathData} 
-                                  fill={seg.color} 
-                                  onMouseEnter={() => setHoveredService(seg.key)}
-                                  onMouseLeave={() => setHoveredService(null)}
-                                  style={{
-                                    opacity: hoveredService && hoveredService !== seg.key ? 0.25 : 1,
-                                    cursor: 'pointer',
-                                    transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-                                    transform: hoveredService === seg.key ? 'scale(1.05)' : 'scale(1)',
-                                    transformOrigin: '150px 150px',
-                                    filter: hoveredService === seg.key ? 'drop-shadow(0px 4px 8px rgba(0,0,0,0.15))' : 'none'
-                                  }}
-                                />
-                              </g>
-                            ))}
-                            <circle cx="150" cy="150" r="64" fill="#ffffff" />
-                            
-                            {/* Interactive Hole Text */}
-                            {hoveredService && donutSegments.find(s => s.key === hoveredService) ? (() => {
-                              const activeSeg = donutSegments.find(s => s.key === hoveredService);
-                              return (
-                                <React.Fragment>
-                                  <text x="150" y="132" fill="#64748b" fontSize="7.5" fontWeight="800" textAnchor="middle" textTransform="uppercase">
-                                    {activeSeg.name.substring(0, 16)}
-                                  </text>
-                                  <text x="150" y="156" fill={activeSeg.color} fontSize="19" fontWeight="950" textAnchor="middle">
-                                    {activeSeg.value.toLocaleString()}
-                                  </text>
-                                  <text x="150" y="174" fill="#64748b" fontSize="8" fontWeight="800" textAnchor="middle">
-                                    {activeSeg.percent}% del total
-                                  </text>
-                                </React.Fragment>
-                              );
-                            })() : (
-                              <React.Fragment>
-                                <text x="150" y="138" fill="#64748b" fontSize="8" fontWeight="800" textAnchor="middle" textTransform="uppercase">Total Egresos</text>
-                                <text x="150" y="166" fill="#1a365d" fontSize="20" fontWeight="950" textAnchor="middle">
-                                  {(metrics.current.totalEgresosNetos).toLocaleString()}
-                                </text>
-                              </React.Fragment>
-                            )}
-                          </svg>
-                        </div>
-
-                        {/* Interactive Side List Legend Right Column */}
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: 1, minWidth: 0 }}>
-                          {donutSegments.map((seg, idx) => {
-                            const isHovered = hoveredService === seg.key;
-                            const isDimmed = hoveredService && hoveredService !== seg.key;
-                            
-                            return (
-                              <div 
-                                key={idx}
-                                onMouseEnter={() => setHoveredService(seg.key)}
-                                onMouseLeave={() => setHoveredService(null)}
-                                style={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'space-between',
-                                  padding: '6px 10px',
-                                  borderRadius: '8px',
-                                  background: isHovered ? 'rgba(0,0,0,0.03)' : 'transparent',
-                                  opacity: isDimmed ? 0.4 : 1,
-                                  cursor: 'pointer',
-                                  transition: 'all 0.2s ease',
-                                  borderLeft: isHovered ? `3.5px solid ${seg.color}` : '3.5px solid transparent'
-                                }}
-                              >
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', overflow: 'hidden' }}>
-                                  <span style={{ width: '8px', height: '8px', background: seg.color, borderRadius: '50%', flexShrink: 0 }}></span>
-                                  <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#334155', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{seg.name}</span>
-                                </div>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-                                  <span style={{ fontSize: '0.78rem', fontWeight: 900, color: '#1e293b' }}>{seg.value}</span>
-                                  <span style={{ fontSize: '0.66rem', fontWeight: 800, color: '#64748b', background: 'rgba(0,0,0,0.04)', padding: '2px 5px', borderRadius: '4px' }}>{seg.percent}%</span>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Unified Interactive Legend Badges Row under BOTH charts */}
-                  <div className="glass-card legend-row-container" style={{ 
-                    padding: '20px', 
-                    display: 'grid', 
-                    gridTemplateColumns: 'repeat(6, 1fr)', 
-                    gap: '16px', 
-                    marginTop: '24px', 
-                    background: '#ffffff', 
-                    boxShadow: '0 10px 40px -10px rgba(0,0,0,0.06)', 
-                    borderRadius: '20px', 
-                    border: '1px solid rgba(0,0,0,0.05)' 
-                  }}>
-                    {(() => {
-                      const badges = [
-                        { key: 'basicos', label: 'Cuidados básicos', count: metrics.current.serviceCounts.basicos, color: '#0284c7', bg: 'rgba(2, 132, 199, 0.06)', border: 'rgba(2, 132, 199, 0.15)' },
-                        { key: 'medios', label: 'Cuidados medios', count: metrics.current.serviceCounts.medios, color: '#1e3a8a', bg: 'rgba(30, 58, 138, 0.06)', border: 'rgba(30, 58, 138, 0.15)' },
-                        { key: 'mujer', label: 'Mqx de la mujer', count: metrics.current.serviceCounts.mujer, color: '#f43f5e', bg: 'rgba(244, 63, 94, 0.06)', border: 'rgba(244, 63, 94, 0.15)' },
-                        { key: 'infantil', label: 'Mqx infantil', count: metrics.current.serviceCounts.infantil, color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.06)', border: 'rgba(245, 158, 11, 0.15)' },
-                        { key: 'uci', label: 'UCI', count: metrics.current.serviceCounts.uci, color: '#10b981', bg: 'rgba(16, 185, 129, 0.06)', border: 'rgba(16, 185, 129, 0.15)' },
-                        { key: 'uti', label: 'UTI', count: metrics.current.serviceCounts.uti, color: '#8b5cf6', bg: 'rgba(139, 92, 246, 0.06)', border: 'rgba(139, 92, 246, 0.15)' }
-                      ];
-
-                      return badges.map((badge) => {
-                        const isHovered = hoveredService === badge.key;
-                        const isDimmed = hoveredService && hoveredService !== badge.key;
-
-                        return (
-                          <div 
-                            key={badge.key}
-                            onMouseEnter={() => setHoveredService(badge.key)}
-                            onMouseLeave={() => setHoveredService(null)}
-                            style={{
-                              background: badge.bg,
-                              border: `1px solid ${badge.border}`,
-                              borderLeft: `4px solid ${badge.color}`,
-                              padding: '10px 14px',
-                              borderRadius: '12px',
-                              display: 'flex',
-                              flexDirection: 'column',
-                              cursor: 'pointer',
-                              opacity: isDimmed ? 0.35 : 1,
-                              transform: isHovered ? 'translateY(-2px)' : 'none',
-                              boxShadow: isHovered ? '0 4px 12px rgba(0,0,0,0.06)' : 'none',
-                              transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
-                            }}
-                          >
-                            <span className="lbl" style={{ fontSize: '0.62rem', fontWeight: 800, textTransform: 'uppercase', color: '#64748b' }}>{badge.label}</span>
-                            <strong style={{ fontSize: '1.25rem', fontWeight: 900, color: badge.color, marginTop: '4px' }}>{badge.count}</strong>
-                          </div>
-                        );
-                      });
-                    })()}
+                    <EgresosServicioRanking segments={donutSegments} total={metrics.current.totalEgresosNetos} />
                   </div>
 
                   {/* Row 2: Logistics and In-depth Clinical Insights */}
@@ -2487,8 +2349,8 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
 
                         <div className="metric-box glass-card" style={{ borderLeft: '4px solid #059669', padding: '14px', background: 'rgba(5, 150, 105, 0.04)', margin: 0, border: '1px solid rgba(5, 150, 105, 0.12)' }}>
                           <span style={{ fontSize: '0.62rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>Estancia Pre-Traslado</span>
-                          <h4 style={{ fontSize: '1.4rem', fontWeight: 900, color: '#059669', margin: '4px 0' }}>1.4 <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>días</span></h4>
-                          <p style={{ fontSize: '0.66rem', color: '#64748b', margin: 0 }}>Permanencia en intermedia</p>
+                          <h4 style={{ fontSize: '1.4rem', fontWeight: 900, color: '#059669', margin: '4px 0' }}>{(metrics.current.avgEstadaTraslados || 0).toFixed(1)} <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>días</span></h4>
+                          <p style={{ fontSize: '0.66rem', color: '#64748b', margin: 0 }}>Promedio previo al traslado</p>
                         </div>
                       </div>
                     </div>
@@ -2514,166 +2376,7 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
                   </div>
 
                   {/* Daily Ingress & Egress Trend Chart (REVISED - NO SIDE SCROLL, SELECTOR INTEGRATED) */}
-                  <div className="glass-card chart-container border-glow-cyan" style={{ padding: '24px', background: '#ffffff', boxShadow: '0 10px 40px -10px rgba(0,0,0,0.06)', borderRadius: '24px', border: '1px solid rgba(0,0,0,0.05)', marginTop: '30px', position: 'relative' }}>
-                    <div className="chart-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px', borderBottom: '1px solid rgba(0,0,0,0.05)', paddingBottom: '14px', marginBottom: '20px' }}>
-                      <div>
-                        <h2 className="c-title" style={{ fontSize: '1.1rem', fontWeight: 900, color: '#1a365d', margin: 0 }}>Tendencia Temporal de Ingresos y Egresos (Monitoreo Diario)</h2>
-                        <p className="c-subtitle" style={{ fontSize: '0.78rem', color: '#64748b', margin: '2px 0 0 0' }}>Análisis cronológico de admisiones vs altas netas en el periodo seleccionado</p>
-                      </div>
-                      
-                      <div className="chart-controls-row" style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
-                        <div className="chart-unit-selector" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <label style={{ fontSize: '0.74rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>Filtro de Servicio:</label>
-                          <select 
-                            value={trendSelectedService} 
-                            onChange={(e) => setTrendSelectedService(e.target.value)}
-                            style={{ padding: '8px 12px', borderRadius: '10px', border: '1.5px solid rgba(26, 54, 93, 0.15)', fontSize: '0.8rem', fontWeight: 700, outline: 'none', cursor: 'pointer', background: 'white', color: '#1a365d' }}
-                          >
-                            <option value="todos">Todos los servicios clínicos</option>
-                            {uniqueDropdowns.servicios.map(s => (
-                              <option key={s} value={s}>{s}</option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div className="legend-row" style={{ display: 'flex', gap: '14px', fontSize: '0.78rem', fontWeight: 700 }}>
-                          <div className="legend-item"><span className="legend-color" style={{ background: '#059669', width: '10px', height: '10px', borderRadius: '20%', display: 'inline-block', marginRight: '4px' }}></span> Ingresos (Admisiones)</div>
-                          <div className="legend-item"><span className="legend-color" style={{ background: '#0284c7', width: '10px', height: '10px', borderRadius: '20%', display: 'inline-block', marginRight: '4px' }}></span> Egresos (Altas Netas)</div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {ingressEgressTrendData.length === 0 ? (
-                      <div className="empty-chart" style={{ textAlign: 'center', padding: '40px', color: '#64748b', fontWeight: 700 }}>Sin registros de ingresos o egresos en este rango de fechas</div>
-                    ) : (
-                      <div style={{ position: 'relative', marginTop: '20px' }}>
-                        <div style={{ width: '100%', height: '220px', position: 'relative' }}>
-                          <svg viewBox="0 0 1000 220" width="100%" height="100%" preserveAspectRatio="none" style={{ overflow: 'visible' }}>
-                            <line x1="50" y1="40" x2="950" y2="40" stroke="rgba(0,0,0,0.03)" strokeDasharray="3 3" />
-                            <line x1="50" y1="100" x2="950" y2="100" stroke="rgba(0,0,0,0.03)" strokeDasharray="3 3" />
-                            <line x1="50" y1="160" x2="950" y2="160" stroke="rgba(0,0,0,0.03)" strokeDasharray="3 3" />
-                            <line x1="50" y1="190" x2="950" y2="190" stroke="rgba(0,0,0,0.08)" />
-
-                            <text x="15" y="20" fill="#64748b" fontSize="8.5" fontWeight="800">MOVIMIENTOS (n)</text>
-
-                            {(() => {
-                              const pointsWidth = 900 / Math.max(1, ingressEgressTrendData.length - 1);
-                              const maxVal = Math.max(...ingressEgressTrendData.map(d => Math.max(d.ingresos, d.egresos))) || 5;
-                              const scale = 140 / maxVal;
-
-                              const points = ingressEgressTrendData.map((d, i) => ({
-                                x: 50 + i * pointsWidth,
-                                yIngresos: 190 - d.ingresos * scale,
-                                yEgresos: 190 - d.egresos * scale,
-                                date: d.label,
-                                dateKey: d.dateKey,
-                                ingresos: d.ingresos,
-                                egresos: d.egresos
-                              }));
-
-                              const pathIngresos = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.yIngresos}`).join(' ');
-                              const pathEgresos = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.yEgresos}`).join(' ');
-
-                              return (
-                                <React.Fragment>
-                                  {/* Area under Ingresos */}
-                                  <path d={`${pathIngresos} L ${points[points.length - 1].x} 190 L ${points[0].x} 190 Z`} fill="url(#greenAreaGrad)" opacity="0.04" />
-                                  {/* Area under Egresos */}
-                                  <path d={`${pathEgresos} L ${points[points.length - 1].x} 190 L ${points[0].x} 190 Z`} fill="url(#blueAreaGrad)" opacity="0.04" />
-
-                                  <path d={pathIngresos} fill="none" stroke="#059669" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-                                  <path d={pathEgresos} fill="none" stroke="#0284c7" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-
-                                  <defs>
-                                    <linearGradient id="greenAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                                      <stop offset="0%" stopColor="#059669" stopOpacity="0.4" />
-                                      <stop offset="100%" stopColor="#059669" stopOpacity="0.0" />
-                                    </linearGradient>
-                                    <linearGradient id="blueAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                                      <stop offset="0%" stopColor="#0284c7" stopOpacity="0.4" />
-                                      <stop offset="100%" stopColor="#0284c7" stopOpacity="0.0" />
-                                    </linearGradient>
-                                  </defs>
-
-                                  {points.map((p, i) => {
-                                    const stepLabel = Math.ceil(points.length / 10) || 1;
-                                    const shouldRenderLabel = i % stepLabel === 0 || i === points.length - 1;
-
-                                    return (
-                                      <g key={i} className="chart-badge-group">
-                                        {shouldRenderLabel && (
-                                          <React.Fragment>
-                                            <circle cx={p.x} cy={p.yIngresos} r="4.5" fill="#059669" stroke="#fff" strokeWidth="1.5" />
-                                            <circle cx={p.x} cy={p.yEgresos} r="4.5" fill="#0284c7" stroke="#fff" strokeWidth="1.5" />
-                                            <text x={p.x} y="206" fill="#64748b" fontSize="8.5" fontWeight="700" textAnchor="middle">{p.date}</text>
-                                          </React.Fragment>
-                                        )}
-                                        <rect 
-                                          x={p.x - pointsWidth/2}
-                                          y="10"
-                                          width={pointsWidth}
-                                          height="180"
-                                          fill="transparent"
-                                          style={{ cursor: 'pointer' }}
-                                          onMouseEnter={() => setHoveredTrendNode({ ...p, idx: i })}
-                                          onMouseLeave={() => setHoveredTrendNode(null)}
-                                        />
-                                      </g>
-                                    );
-                                  })}
-                                </React.Fragment>
-                              );
-                            })()}
-                          </svg>
-                        </div>
-                      </div>
-                    )}
-
-                    <AnimatePresence>
-                      {hoveredTrendNode && (
-                        <motion.div 
-                          initial={{ opacity: 0, scale: 0.95, y: 10 }}
-                          animate={{ opacity: 1, scale: 1, y: 0 }}
-                          exit={{ opacity: 0, scale: 0.95 }}
-                          className="absolute-chart-tooltip glass-card"
-                          style={{ 
-                            position: 'absolute',
-                            left: `${Math.min(Math.max(hoveredTrendNode.idx * (900 / Math.max(1, ingressEgressTrendData.length - 1)) + 30, 20), 750)}px`,
-                            top: '110px',
-                            padding: '16px',
-                            background: 'rgba(255, 255, 255, 0.98)',
-                            border: '2px solid #1a365d',
-                            borderRadius: '16px',
-                            boxShadow: '0 10px 30px rgba(26, 54, 93, 0.08)',
-                            zIndex: 100,
-                            width: '220px',
-                            pointerEvents: 'none'
-                          }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px', borderBottom: '1px solid rgba(0,0,0,0.06)', paddingBottom: '6px' }}>
-                            <Calendar size={14} style={{ color: '#1a365d' }} />
-                            <span style={{ fontWeight: 800, fontSize: '0.86rem', color: '#1a365d' }}>Fecha: {hoveredTrendNode.date}</span>
-                          </div>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.78rem', fontWeight: 700, color: '#334155' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                              <span>Ingresos:</span>
-                              <span style={{ color: '#059669' }}>{hoveredTrendNode.ingresos} pac.</span>
-                            </div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                              <span>Egresos:</span>
-                              <span style={{ color: '#0284c7' }}>{hoveredTrendNode.egresos} pac.</span>
-                            </div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px dashed rgba(0,0,0,0.08)', paddingTop: '6px', marginTop: '4px', fontWeight: 800 }}>
-                              <span>Balance Neto:</span>
-                              <span style={{ color: hoveredTrendNode.ingresos - hoveredTrendNode.egresos >= 0 ? '#059669' : '#b91c1c' }}>
-                                {hoveredTrendNode.ingresos - hoveredTrendNode.egresos >= 0 ? '+' : ''}{hoveredTrendNode.ingresos - hoveredTrendNode.egresos} pac.
-                              </span>
-                            </div>
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
+                  <TendenciaIngresosEgresos data={ingressEgressTrendData} servicios={uniqueDropdowns.servicios} selected={trendSelectedService} onChange={setTrendSelectedService} />
 
                 </motion.div>
               )}
@@ -2691,90 +2394,60 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
                     {(() => {
                       const indicatorsConfig = [
                         {
+                          key: 'disponibles',
+                          title: 'Días Cama Disponibles',
+                          shortTitle: 'Días Cama Disp.',
+                          unit: 'días-cama',
+                          formula: 'Sumatoria diaria de camas disponibles (Cuadratura)',
+                          definition: 'Total acumulado de días-cama disponibles registrados diariamente en la Cuadratura de Camas para el servicio y período de monitoreo seleccionado.',
+                          color: '#0d9488',
+                          gradient: 'tealAreaGrad',
+                          value: clinicalStatsMetrics.current.availableBedDays,
+                          valueFormatter: (v) => `${Number(v).toLocaleString('es-CL')} días-cama`,
+                          diff: null,
+                          icon: Bed
+                        },
+                        {
+                          key: 'prom_camas',
+                          title: 'Promedio de Camas Disponibles',
+                          shortTitle: 'Prom. Camas Disp.',
+                          unit: 'camas',
+                          formula: 'Días Cama Disponibles / Días del Periodo',
+                          definition: 'Número promedio de camas que estuvieron en funcionamiento cada día en el período (denominador directo del Índice de Rotación o Giro de Camas).',
+                          color: '#059669',
+                          gradient: 'tealAreaGrad',
+                          value: clinicalStatsMetrics.current.camasHabilitadas,
+                          valueFormatter: (v) => `${Number(v).toLocaleString('es-CL')} camas`,
+                          diff: null,
+                          icon: Bed
+                        },
+                        {
+                          key: 'ocupados',
+                          title: 'Días Cama Ocupados',
+                          shortTitle: 'Días Cama Ocup.',
+                          unit: 'días-cama',
+                          formula: 'Sumatoria diaria de camas ocupadas (Cuadratura)',
+                          definition: 'Total acumulado de días-cama ocupados registrados diariamente en la Cuadratura de Camas para el servicio y período de monitoreo seleccionado.',
+                          color: '#0284c7',
+                          gradient: 'blueAreaGrad',
+                          value: clinicalStatsMetrics.current.totalBedDaysInPeriod,
+                          valueFormatter: (v) => `${Number(v).toLocaleString('es-CL')} días-cama`,
+                          diff: clinicalStatsMetrics.diffs.bedDays,
+                          icon: Bed
+                        },
+                        {
                           key: 'ocupacion',
                           title: 'Ocupación de Camas',
                           shortTitle: '% Ocupación',
                           unit: '%',
-                          formula: '(Días Estada / (Camas * Días Periodo)) * 100',
+                          formula: '(Días Cama Ocupados / Días Cama Disponibles) * 100',
                           definition: 'Porcentaje de camas de dotación que se mantuvieron ocupadas en promedio durante el periodo de monitoreo. Representa el nivel de saturación del establecimiento.',
-                          color: '#0284c7',
+                          color: '#1e3a8a',
                           gradient: 'blueAreaGrad',
                           value: clinicalStatsMetrics.current.occupancyRate,
                           valueFormatter: (v) => `${v.toFixed(1)}%`,
                           diff: clinicalStatsMetrics.diffs.occupancy,
                           icon: Activity
-                        },
-                        {
-                          key: 'rotacion',
-                          title: 'Índice de Rotación',
-                          shortTitle: 'Rotación (Giro)',
-                          unit: 'pac.',
-                          formula: 'Total Egresos Netos / Camas Disponibles',
-                          definition: 'Giro de cama. Mide el número de pacientes que egresan por cada cama disponible durante el periodo. A mayor rotación, mayor velocidad de atención.',
-                          color: '#7c3aed',
-                          gradient: 'purpleAreaGrad',
-                          value: clinicalStatsMetrics.current.rotationIndex,
-                          valueFormatter: (v) => `${v.toFixed(1)} pac.`,
-                          diff: clinicalStatsMetrics.diffs.rotation,
-                          icon: RefreshCw
-                        },
-                        {
-                          key: 'sustitucion',
-                          title: 'Intervalo de Sustitución',
-                          shortTitle: 'Intervalo Sust.',
-                          unit: 'días',
-                          formula: '((Camas * Días) - Días Estada) / Egresos Netos',
-                          definition: 'Tiempo promedio (en días) que permanece una cama vacía entre el egreso de un paciente y el ingreso del siguiente. Idealmente debe ser entre 0 y 0.5 días.',
-                          color: '#0891b2',
-                          gradient: 'cyanAreaGrad',
-                          value: clinicalStatsMetrics.current.subInterval,
-                          valueFormatter: (v) => `${v.toFixed(1)} días`,
-                          diff: clinicalStatsMetrics.diffs.subInterval,
-                          icon: Clock,
-                          invertDiffColor: true
-                        },
-                        {
-                          key: 'letalidad',
-                          title: 'Tasa de Letalidad',
-                          shortTitle: 'Letalidad',
-                          unit: '%',
-                          formula: '(Decesos / Egresos Netos) * 100',
-                          definition: 'Proporción de egresos netos que terminaron en fallecimiento del paciente. Refleja la severidad de los casos y la calidad de la atención cerrada.',
-                          color: '#ef4444',
-                          gradient: 'redAreaGrad',
-                          value: clinicalStatsMetrics.current.lethalityRate,
-                          valueFormatter: (v) => `${v.toFixed(1)}%`,
-                          diff: clinicalStatsMetrics.diffs.lethality,
-                          icon: AlertTriangle,
-                          invertDiffColor: true
-                        },
-                        {
-                          key: 'disponibles',
-                          title: 'Camas Disponibles',
-                          shortTitle: 'Camas',
-                          unit: 'camas',
-                          formula: 'Capacidad operativa instalada habilitada',
-                          definition: 'Promedio de camas habilitadas y en funcionamiento continuo para la hospitalización de pacientes en el servicio durante el periodo.',
-                          color: '#0d9488',
-                          gradient: 'tealAreaGrad',
-                          value: clinicalStatsMetrics.current.camasHabilitadas,
-                          valueFormatter: (v) => `${v.toLocaleString()} camas`,
-                          diff: null,
-                          icon: Bed
-                        },
-                        {
-                          key: 'inhabilitados',
-                          title: 'Días Inhabilitados',
-                          shortTitle: 'Días Inhab.',
-                          unit: 'días',
-                          formula: 'Camas inhabilitadas * Días del Periodo',
-                          definition: 'Total de días-cama que no estuvieron disponibles para su uso debido a mantenimiento, aislamiento, desinfección o reparaciones técnicas.',
-                          color: '#f59e0b',
-                          gradient: 'amberAreaGrad',
-                          value: clinicalStatsMetrics.current.diasInhabilitados,
-                          valueFormatter: (v) => `${v.toLocaleString()} días`,
-                          diff: null,
-                          icon: AlertTriangle
                         },
                         {
                           key: 'egresos',
@@ -2791,13 +2464,115 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
                           icon: TrendingDown
                         },
                         {
+                          key: 'estada',
+                          title: 'Total Días de Estada',
+                          shortTitle: 'Días Estada',
+                          unit: 'días',
+                          formula: 'Suma de permanencia de los egresados (REM 20 / DEIS)',
+                          definition: 'Suma acumulada de los días de permanencia (Fecha Egreso − Fecha Ingreso; mismo día = 1) de todos los pacientes que egresaron del servicio durante el periodo (incluye altas, traslados y fallecidos, igual que el REM 20).',
+                          color: '#4f46e5',
+                          gradient: 'indigoAreaGrad',
+                          value: clinicalStatsMetrics.current.totalDiasEstada,
+                          valueFormatter: (v) => `${v.toLocaleString()} días`,
+                          diff: clinicalStatsMetrics.diffs.estada,
+                          icon: Calendar
+                        },
+                        {
+                          key: 'prom_estada',
+                          title: 'Promedio Días de Estada',
+                          shortTitle: 'Prom. Días Estada',
+                          unit: 'días',
+                          formula: 'Total Días de Estada / Total Egresos Netos',
+                          definition: 'Número promedio de días de hospitalización por cada paciente egresado en el período (mide cuántos días en promedio permanece hospitalizado un paciente desde su ingreso hasta su egreso).',
+                          color: '#7c3aed',
+                          gradient: 'indigoAreaGrad',
+                          value: clinicalStatsMetrics.current.avgStay,
+                          valueFormatter: (v) => `${Number(v).toFixed(1)} días`,
+                          diff: clinicalStatsMetrics.diffs.avgStay,
+                          icon: Clock,
+                          invertDiffColor: true
+                        },
+                        {
+                          key: 'mismo_dia_pct',
+                          title: '% Estadía < 24h (Ingreso y Egreso Mismo Día)',
+                          shortTitle: '% Estadía < 24h',
+                          unit: '%',
+                          formula: '(Egresos Mismo Día / Total Egresos Netos) * 100',
+                          definition: 'Proporción de egresos resueltos en la misma fecha calendario de su ingreso (< 24 horas). Permite evaluar hospitalizaciones abreviadas o potencialmente ambulatorizables.',
+                          color: '#0891b2',
+                          gradient: 'cyanAreaGrad',
+                          value: clinicalStatsMetrics.current.sameDayRate,
+                          valueFormatter: (v) => `${Number(v).toFixed(1)}%`,
+                          diff: clinicalStatsMetrics.diffs.sameDayRate,
+                          icon: Percent
+                        },
+                        {
+                          key: 'prolongada_pct',
+                          title: '% Estadía Prolongada (> 14 días)',
+                          shortTitle: '% Estada > 14 días',
+                          unit: '%',
+                          formula: '(Egresos con Estada > 14 días / Total Egresos Netos) * 100',
+                          definition: 'Proporción de egresos que superaron los 14 días de hospitalización. Identifica el peso de los casos complejos o sociosanitarios (outliers de estancia GRD).',
+                          color: '#ea580c',
+                          gradient: 'amberAreaGrad',
+                          value: clinicalStatsMetrics.current.longStayRate,
+                          valueFormatter: (v) => `${Number(v).toFixed(1)}%`,
+                          diff: clinicalStatsMetrics.diffs.longStayRate,
+                          icon: AlertTriangle,
+                          invertDiffColor: true
+                        },
+                        {
+                          key: 'rotacion',
+                          title: 'Índice de Rotación',
+                          shortTitle: 'Rotación (Giro)',
+                          unit: 'pac.',
+                          formula: 'Total Egresos Netos / Prom. Camas Disponibles',
+                          definition: 'Giro de cama. Mide el número de pacientes que egresan por cada cama disponible durante el periodo. A mayor rotación, mayor velocidad de atención.',
+                          color: '#6b21a8',
+                          gradient: 'purpleAreaGrad',
+                          value: clinicalStatsMetrics.current.rotationIndex,
+                          valueFormatter: (v) => `${v.toFixed(1)} pac.`,
+                          diff: clinicalStatsMetrics.diffs.rotation,
+                          icon: RefreshCw
+                        },
+                        {
+                          key: 'sustitucion',
+                          title: 'Intervalo de Sustitución',
+                          shortTitle: 'Intervalo Sust.',
+                          unit: 'días',
+                          formula: '(Días Cama Disponibles - Días Cama Ocupados) / Egresos Netos',
+                          definition: 'Tiempo promedio (en días) que permanece una cama vacía entre el egreso de un paciente y el ingreso del siguiente. Idealmente debe ser entre 0 y 0.5 días.',
+                          color: '#0d9488',
+                          gradient: 'cyanAreaGrad',
+                          value: clinicalStatsMetrics.current.subInterval,
+                          valueFormatter: (v) => `${v.toFixed(1)} días`,
+                          diff: clinicalStatsMetrics.diffs.subInterval,
+                          icon: Clock,
+                          invertDiffColor: true
+                        },
+                        {
+                          key: 'letalidad',
+                          title: 'Tasa de Letalidad',
+                          shortTitle: 'Letalidad',
+                          unit: '%',
+                          formula: '(Decesos / Egresos Netos) * 100',
+                          definition: 'Proporción de egresos netos que terminaron en fallecimiento del paciente. Refleja la severidad de los casos y la calidad de la atención cerrada.',
+                          color: '#e11d48',
+                          gradient: 'redAreaGrad',
+                          value: clinicalStatsMetrics.current.lethalityRate,
+                          valueFormatter: (v) => `${v.toFixed(1)}%`,
+                          diff: clinicalStatsMetrics.diffs.lethality,
+                          icon: AlertTriangle,
+                          invertDiffColor: true
+                        },
+                        {
                           key: 'ingresos',
                           title: 'Total Ingresos',
                           shortTitle: 'Ingresos',
                           unit: 'pac.',
                           formula: 'Pacientes ingresados formalmente en el periodo',
                           definition: 'Total de admisiones registradas en el servicio clínico durante el periodo de monitoreo establecido por las fechas seleccionadas.',
-                          color: '#16a34a',
+                          color: '#059669',
                           gradient: 'greenAreaGrad',
                           value: clinicalStatsMetrics.current.totalIngresos,
                           valueFormatter: (v) => `${v.toLocaleString()} pac.`,
@@ -2805,173 +2580,293 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
                           icon: TrendingUp
                         },
                         {
-                          key: 'estada',
-                          title: 'Total Días de Estada',
-                          shortTitle: 'Días Estada',
+                          key: 'inhabilitados',
+                          title: 'Días Inhabilitados',
+                          shortTitle: 'Días Inhab.',
                           unit: 'días',
-                          formula: 'Suma de permanencia de egresados netos',
-                          definition: 'Suma acumulada de los días de permanencia de todos los pacientes egresados netos en el servicio durante el periodo de monitoreo.',
-                          color: '#4f46e5',
-                          gradient: 'indigoAreaGrad',
-                          value: clinicalStatsMetrics.current.totalDiasEstada,
+                          formula: 'Sumatoria diaria de camas inhabilitadas (Cuadratura)',
+                          definition: 'Total de días-cama que no estuvieron disponibles para su uso debido a mantenimiento, aislamiento, desinfección o reparaciones técnicas.',
+                          color: '#f59e0b',
+                          gradient: 'amberAreaGrad',
+                          value: clinicalStatsMetrics.current.diasInhabilitados,
                           valueFormatter: (v) => `${v.toLocaleString()} días`,
-                          diff: clinicalStatsMetrics.diffs.estada,
-                          icon: Calendar
+                          diff: null,
+                          icon: AlertTriangle
                         }
                       ];
 
                       const activeCfg = indicatorsConfig.find(cfg => cfg.key === selectedIndicator) || indicatorsConfig[0];
+                      const secondaryCfg = secondaryIndicator && secondaryIndicator !== selectedIndicator
+                        ? indicatorsConfig.find(cfg => cfg.key === secondaryIndicator)
+                        : null;
 
-                      const trendValues = clinicalStatsTrendData.map(d => {
-                        if (selectedIndicator === 'ocupacion') return d.ocupacion;
-                        if (selectedIndicator === 'rotacion') return d.rotacion;
-                        if (selectedIndicator === 'sustitucion') return d.sustitucion;
-                        if (selectedIndicator === 'letalidad') return d.letalidad;
-                        if (selectedIndicator === 'disponibles') return d.disponibles;
-                        if (selectedIndicator === 'inhabilitados') return d.inhabilitados;
-                        if (selectedIndicator === 'egresos') return d.egresos;
-                        if (selectedIndicator === 'ingresos') return d.ingresos;
-                        return d.estada;
+                      const getServiceMeta = (srvName, fallbackColor) => {
+                        const s = String(srvName || '').toLowerCase();
+                        if (s.startsWith('413') || s.includes('neo') || s.includes('cuna')) return { color: '#0d9488', short: '413 · Neonatología' };
+                        if (s.startsWith('410') || s.includes('médico-quirúrgica pediátrica')) return { color: '#ea580c', short: '410 · Ped. Méd.-Quir.' };
+                        if (s.startsWith('408') || s.includes('infan') || s.includes('pediat')) return { color: '#f59e0b', short: '408 · Ped. Médica' };
+                        if (s.startsWith('405') || s.includes('uci') || s.includes('intensivo')) return { color: '#059669', short: '405 · UCI' };
+                        if (s.startsWith('406') || s.includes('uti') || s.includes('intermedio')) return { color: '#7c3aed', short: '406 · UTI' };
+                        if (s.startsWith('416') || s.includes('matern') || s.includes('mujer') || s.includes('obstet')) return { color: '#e11d48', short: '416 · Obstetricia' };
+                        if (s.startsWith('403') || s.includes('basico') || s.includes('básico')) return { color: '#0284c7', short: '403 · Cuid. Básicos' };
+                        if (s.startsWith('404') || s.includes('medio')) return { color: '#1e3a8a', short: '404 · Cuid. Medios' };
+                        return { color: fallbackColor, short: getRemServiceLabel(srvName, endDate) };
+                      };
+
+                      const activeIndividualServices = isAllServicesFilter(selectedClinicalService)
+                        ? []
+                        : (Array.isArray(selectedClinicalService) ? selectedClinicalService.filter(s => s !== 'Todas') : [selectedClinicalService]);
+                      const isMultiService = activeIndividualServices.length > 1;
+
+                      const chartSeries = [];
+                      if (isMultiService) {
+                        activeIndividualServices.forEach((srv, sIdx) => {
+                          const meta = getServiceMeta(srv, activeCfg.color);
+                          chartSeries.push({
+                            dataKey: `srv_${sIdx}_ind1`,
+                            name: secondaryCfg ? `${meta.short} (${activeCfg.shortTitle})` : meta.short,
+                            color: meta.color,
+                            yAxisId: 'left',
+                            dashed: false,
+                            formatValue: activeCfg.valueFormatter
+                          });
+                          if (secondaryCfg) {
+                            chartSeries.push({
+                              dataKey: `srv_${sIdx}_ind2`,
+                              name: `${meta.short} (${secondaryCfg.shortTitle})`,
+                              color: meta.color,
+                              yAxisId: 'right',
+                              dashed: true,
+                              formatValue: secondaryCfg.valueFormatter
+                            });
+                          }
+                        });
+                      } else {
+                        chartSeries.push({
+                          dataKey: 'val',
+                          name: activeCfg.shortTitle,
+                          color: activeCfg.color,
+                          yAxisId: 'left',
+                          dashed: false,
+                          formatValue: activeCfg.valueFormatter
+                        });
+                        if (secondaryCfg) {
+                          const secColor = secondaryCfg.color === activeCfg.color ? '#e11d48' : secondaryCfg.color;
+                          chartSeries.push({
+                            dataKey: 'val2',
+                            name: secondaryCfg.shortTitle,
+                            color: secColor,
+                            yAxisId: 'right',
+                            dashed: true,
+                            formatValue: secondaryCfg.valueFormatter
+                          });
+                        }
+                      }
+
+                      const points = clinicalStatsTrendData.map((d) => {
+                        const val = d[selectedIndicator] ?? d.estada;
+                        const val2 = secondaryCfg ? (d[secondaryCfg.key] ?? 0) : undefined;
+                        const row = {
+                          val,
+                          val2,
+                          estabCamas: d.estabCamas,
+                          label: d.label,
+                          fullLabel: d.fullLabel
+                        };
+                        if (isMultiService && d.byService) {
+                          activeIndividualServices.forEach((_, sIdx) => {
+                            const sObj = d.byService[`s_${sIdx}`];
+                            if (sObj) {
+                              row[`srv_${sIdx}_ind1`] = sObj[selectedIndicator] ?? 0;
+                              if (secondaryCfg) {
+                                row[`srv_${sIdx}_ind2`] = sObj[secondaryCfg.key] ?? 0;
+                              }
+                            }
+                          });
+                        }
+                        return row;
                       });
-
-                      const minVal = Math.min(...trendValues);
-                      const maxVal = Math.max(...trendValues) || 1;
-                      const isSustitucion = selectedIndicator === 'sustitucion';
-                      // Smart Y-axis: zoom into the data range with padding (avoids all values cramped at top)
-                      const dataPadding = (maxVal - minVal) * 0.25 || maxVal * 0.1;
-                      const yMinBound = isSustitucion ? Math.min(-1, minVal - dataPadding) : Math.max(0, minVal - dataPadding);
-                      const yMaxBound = maxVal + dataPadding;
-                      const range = yMaxBound - yMinBound || 1;
-                      const scale = 140 / range;
-
-                      // Dynamic X spacing: distribute evenly across SVG width regardless of number of months
-                      const nPoints = clinicalStatsTrendData.length;
-                      const svgW = 880;
-                      const xStart = 80;
-                      const xEnd = svgW - 40;
-                      const xStep = nPoints > 1 ? (xEnd - xStart) / (nPoints - 1) : 0;
-
-                      const points = clinicalStatsTrendData.map((d, idx) => {
-                        let val = d.estada;
-                        if (selectedIndicator === 'ocupacion') val = d.ocupacion;
-                        else if (selectedIndicator === 'rotacion') val = d.rotacion;
-                        else if (selectedIndicator === 'sustitucion') val = d.sustitucion;
-                        else if (selectedIndicator === 'letalidad') val = d.letalidad;
-                        else if (selectedIndicator === 'disponibles') val = d.disponibles;
-                        else if (selectedIndicator === 'inhabilitados') val = d.inhabilitados;
-                        else if (selectedIndicator === 'egresos') val = d.egresos;
-                        else if (selectedIndicator === 'ingresos') val = d.ingresos;
-
-                        const x = nPoints === 1 ? (xStart + xEnd) / 2 : xStart + idx * xStep;
-                        const y = 180 - (val - yMinBound) * scale;
-                        return { x, y, val, label: d.label, fullLabel: d.fullLabel };
-                      });
-
-                      const pathLine = points.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ');
-                      const pathArea = `${pathLine} L ${points[points.length - 1].x} 180 L ${points[0].x} 180 Z`;
 
                       return (
-                        <div style={{ display: 'grid', gridTemplateColumns: '320px 1fr', gap: '30px', marginTop: '20px', alignItems: 'stretch' }}>
-                          {/* Left Column of compact tags */}
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                            {indicatorsConfig.map(cfg => {
-                              const IconComponent = cfg.icon;
-                              const active = selectedIndicator === cfg.key;
-                              
-                              return (
-                                <div
-                                  key={cfg.key}
-                                  onClick={() => setSelectedIndicator(cfg.key)}
-                                  style={{
-                                    padding: '10px 14px',
-                                    background: active ? 'rgba(8, 145, 178, 0.05)' : '#ffffff',
-                                    border: active ? '2.5px solid #0891b2' : '1.5px solid rgba(0,0,0,0.06)',
-                                    borderRadius: '16px',
-                                    cursor: 'pointer',
-                                    transition: 'all 0.18s ease-in-out',
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    justifyContent: 'space-between',
-                                    boxShadow: active ? '0 8px 30px rgba(8, 145, 178, 0.1)' : 'none',
-                                    transform: active ? 'scale(1.02)' : 'scale(1)',
-                                    position: 'relative',
-                                    overflow: 'hidden'
-                                  }}
-                                  className={`clinical-indicator-tag ${active ? 'active' : ''}`}
-                                >
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                      <div style={{
-                                        background: active ? '#0891b2' : 'rgba(0,0,0,0.04)',
-                                        color: active ? '#ffffff' : '#64748b',
-                                        width: '26px',
-                                        height: '26px',
-                                        borderRadius: '8px',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center'
-                                      }}>
-                                        <IconComponent size={14} />
+                        <div style={{ display: 'grid', gridTemplateColumns: '275px 1fr', gap: '20px', marginTop: '16px', alignItems: 'stretch' }}>
+                          {/* Columna izquierda compacta y colorida (gama cromática Tab 1) con scroll vertical hasta el límite inferior de Análisis de Eficiencia */}
+                          <div style={{ position: 'relative', minHeight: '780px' }}>
+                            <div style={{
+                              position: 'absolute',
+                              top: 0,
+                              left: 0,
+                              right: 0,
+                              bottom: 0,
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '8px',
+                              overflowY: 'auto',
+                              paddingRight: '6px',
+                              paddingBottom: '4px'
+                            }}>
+                              {indicatorsConfig.map(cfg => {
+                                const IconComponent = cfg.icon;
+                                const active = selectedIndicator === cfg.key;
+                                const isSecondary = secondaryCfg && secondaryCfg.key === cfg.key;
+                                const isPositiveGood = !cfg.invertDiffColor;
+                                const diffLabel = cfg.diff && typeof cfg.diff === 'object' ? cfg.diff.label : (typeof cfg.diff === 'number' ? `${cfg.diff >= 0 ? '+' : ''}${cfg.diff.toFixed(1)}%` : null);
+                                const diffPositive = cfg.diff && typeof cfg.diff === 'object' ? cfg.diff.isPositive : (typeof cfg.diff === 'number' ? cfg.diff >= 0 : true);
+                                const diffGood = diffLabel !== null && ((isPositiveGood && diffPositive) || (!isPositiveGood && !diffPositive));
+
+                                return (
+                                  <div
+                                    key={cfg.key}
+                                    id={`indicator-card-${cfg.key}`}
+                                    onClick={(e) => {
+                                      if (e.ctrlKey || e.metaKey || e.shiftKey) {
+                                        if (cfg.key === selectedIndicator) return;
+                                        setSecondaryIndicator(prev => prev === cfg.key ? '' : cfg.key);
+                                      } else {
+                                        setSelectedIndicator(cfg.key);
+                                        if (secondaryIndicator === cfg.key) setSecondaryIndicator('');
+                                      }
+                                    }}
+                                    title={`${cfg.formula} (Ctrl+Clic para comparar en 2° eje)`}
+                                    style={{
+                                      padding: '9px 12px',
+                                      background: '#ffffff',
+                                      borderRadius: '13px',
+                                      border: active ? `2px solid ${cfg.color}` : (isSecondary ? `2px dashed ${cfg.color}` : '1px solid #e2e8f0'),
+                                      borderLeft: `4.5px solid ${cfg.color}`,
+                                      cursor: 'pointer',
+                                      transition: 'all 0.18s ease',
+                                      display: 'flex',
+                                      flexDirection: 'column',
+                                      gap: '3px',
+                                      flexShrink: 0,
+                                      boxSizing: 'border-box',
+                                      boxShadow: (active || isSecondary) ? `0 6px 16px -4px ${cfg.color}35` : '0 2px 6px rgba(15, 23, 42, 0.03)'
+                                    }}
+                                  >
+                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: '7px', minWidth: 0 }}>
+                                        <div style={{
+                                          background: (active || isSecondary) ? cfg.color : `${cfg.color}20`,
+                                          color: (active || isSecondary) ? '#ffffff' : cfg.color,
+                                          width: '22px',
+                                          height: '22px',
+                                          borderRadius: '6px',
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          justifyContent: 'center',
+                                          flexShrink: 0,
+                                          transition: 'all 0.18s'
+                                        }}>
+                                          <IconComponent size={13} />
+                                        </div>
+                                        <span style={{ fontSize: '0.72rem', fontWeight: 850, color: (active || isSecondary) ? '#0f172a' : '#334155', textTransform: 'uppercase', letterSpacing: '0.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                          {cfg.shortTitle}
+                                        </span>
+                                        {isSecondary && (
+                                          <span style={{ fontSize: '0.55rem', fontWeight: 900, background: `${cfg.color}18`, color: cfg.color, padding: '1px 5px', borderRadius: '6px', flexShrink: 0 }}>
+                                            2° EJE
+                                          </span>
+                                        )}
                                       </div>
-                                      <span style={{ fontSize: '0.8rem', fontWeight: active ? 850 : 750, color: active ? '#1a365d' : '#475569' }}>
-                                        {cfg.shortTitle}
+                                      {diffLabel && (
+                                        <span style={{
+                                          fontSize: '0.6rem',
+                                          fontWeight: 800,
+                                          padding: '1.5px 6px',
+                                          borderRadius: '10px',
+                                          background: diffGood ? '#dcfce7' : '#fee2e2',
+                                          color: diffGood ? '#15803d' : '#b91c1c',
+                                          whiteSpace: 'nowrap',
+                                          flexShrink: 0
+                                        }}>
+                                          {diffLabel}
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', paddingLeft: '29px' }}>
+                                      <div style={{ fontSize: '1.08rem', fontWeight: 900, color: cfg.color, letterSpacing: '-0.01em', lineHeight: 1.15 }}>
+                                        {cfg.valueFormatter(cfg.value)}
+                                      </div>
+                                      <span style={{ fontSize: '0.58rem', color: '#64748b', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '95px' }}>
+                                        {cfg.unit}
                                       </span>
                                     </div>
-                                    <span style={{ fontSize: '0.64rem', color: '#94a3b8', fontStyle: 'italic', fontWeight: 600 }}>
-                                      {cfg.formula.length > 25 ? cfg.formula.substring(0, 22) + '...' : cfg.formula}
-                                    </span>
                                   </div>
-
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: '6px' }}>
-                                    <span style={{ fontSize: '1.2rem', fontWeight: 950, color: active ? '#0891b2' : '#1a365d' }}>
-                                      {cfg.valueFormatter(cfg.value)}
-                                    </span>
-                                    
-                                    {cfg.diff && (
-                                      <div style={{ transform: 'scale(0.85)', transformOrigin: 'right bottom' }}>
-                                        {renderDiffBadge(cfg.diff, cfg.invertDiffColor)}
-                                      </div>
-                                    )}
-                                  </div>
-                                </div>
-                              );
-                            })}
+                                );
+                              })}
+                            </div>
                           </div>
 
-                          {/* Right Column of Line Chart & Insights */}
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                            <div className="glass-card chart-container border-glow-cyan" style={{ padding: '24px', background: '#ffffff', borderRadius: '24px', border: '1px solid rgba(0,0,0,0.05)', position: 'relative', display: 'flex', flexDirection: 'column', flex: 1, minHeight: '400px' }}>
-                              <div className="chart-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px', borderBottom: '1px solid rgba(0,0,0,0.05)', paddingBottom: '14px', marginBottom: '14px' }}>
+                          {/* Columna derecha: Gráfico + Análisis de Eficiencia */}
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', minWidth: 0 }}>
+                            <div className="glass-card chart-container border-glow-cyan" style={{ padding: '24px', background: '#ffffff', borderRadius: '24px', border: '1px solid rgba(0,0,0,0.05)', position: 'relative', display: 'flex', flexDirection: 'column' }}>
+                              <div className="chart-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px', borderBottom: '1px solid rgba(0,0,0,0.05)', paddingBottom: '15px', marginBottom: '15px' }}>
                                 <div>
                                   <h2 className="c-title" style={{ fontSize: '1.1rem', fontWeight: 900, color: '#1a365d', margin: 0 }}>
-                                    Evolución Temporal del Indicador: <span style={{ color: activeCfg.color }}>{activeCfg.title}</span>
+                                    Evolución Temporal: <span style={{ color: activeCfg.color }}>{activeCfg.title}</span>
+                                    {secondaryCfg && (
+                                      <> <span style={{ color: '#94a3b8', fontWeight: 700 }}>vs</span> <span style={{ color: secondaryCfg.color === activeCfg.color ? '#e11d48' : secondaryCfg.color }}>{secondaryCfg.title}</span></>
+                                    )}
                                   </h2>
-                                  <p className="c-subtitle" style={{ fontSize: '0.78rem', color: '#64748b', margin: '2px 0 0 0' }}>Proyección mensual de datos clínicos según criterios oficiales MINSAL</p>
+                                  <p className="c-subtitle" style={{ fontSize: '0.78rem', color: '#64748b', margin: '2px 0 0 0' }}>
+                                    {isMultiService
+                                      ? `Comparativa individual por servicio clínico (${activeIndividualServices.length} servicios seleccionados)`
+                                      : 'Proyección mensual de datos clínicos según criterios oficiales MINSAL'}
+                                  </p>
                                 </div>
                                 
-                                <div className="chart-controls-row" style={{ display: 'flex', alignItems: 'center', gap: '15px', flexWrap: 'wrap' }}>
+                                <div className="chart-controls-row" style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                                  <div style={{ minWidth: '240px', maxWidth: '310px' }}>
+                                    <MultiSelectDropdown
+                                      label="Servicio"
+                                      selectedValues={selectedClinicalService}
+                                      setSelectedValues={setSelectedClinicalService}
+                                      options={uniqueDropdowns.servicios}
+                                      placeholder="Todas las especialidades"
+                                      dropdownKey="clinical_service"
+                                      activeDropdown={activeDropdown}
+                                      setActiveDropdown={setActiveDropdown}
+                                      formatOption={(o) => getRemServiceLabel(o, endDate)}
+                                    />
+                                  </div>
+
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                    <label style={{ fontSize: '0.7rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>Servicio:</label>
+                                    <label style={{ fontSize: '0.68rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>Eje 1:</label>
                                     <select 
-                                      value={selectedClinicalService} 
-                                      onChange={(e) => setSelectedClinicalService(e.target.value)}
-                                      style={{ padding: '6px 10px', borderRadius: '8px', border: '1.5px solid rgba(26, 54, 93, 0.15)', fontSize: '0.74rem', fontWeight: 700, outline: 'none', cursor: 'pointer', background: 'white', color: '#1a365d' }}
+                                      value={selectedIndicator} 
+                                      onChange={(e) => {
+                                        const val = e.target.value;
+                                        setSelectedIndicator(val);
+                                        if (secondaryIndicator === val) setSecondaryIndicator('');
+                                      }}
+                                      style={{ padding: '6px 10px', borderRadius: '8px', border: `1.5px solid ${activeCfg.color}55`, fontSize: '0.74rem', fontWeight: 700, outline: 'none', cursor: 'pointer', background: 'white', color: '#1a365d' }}
                                     >
-                                      <option value="Todas">Todas las especialidades</option>
-                                      {uniqueDropdowns.servicios.map(s => (
-                                        <option key={s} value={s}>{s}</option>
+                                      {indicatorsConfig.map(c => (
+                                        <option key={c.key} value={c.key}>{c.shortTitle}</option>
                                       ))}
                                     </select>
                                   </div>
 
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                    <label style={{ fontSize: '0.7rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>Indicador:</label>
+                                    <label style={{ fontSize: '0.68rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>Comparar (Eje 2):</label>
                                     <select 
-                                      value={selectedIndicator} 
-                                      onChange={(e) => setSelectedIndicator(e.target.value)}
-                                      style={{ padding: '6px 10px', borderRadius: '8px', border: '1.5px solid rgba(26, 54, 93, 0.15)', fontSize: '0.74rem', fontWeight: 700, outline: 'none', cursor: 'pointer', background: 'white', color: '#1a365d' }}
+                                      value={secondaryIndicator} 
+                                      onChange={(e) => setSecondaryIndicator(e.target.value)}
+                                      style={{
+                                        padding: '6px 10px',
+                                        borderRadius: '8px',
+                                        border: secondaryCfg ? `1.5px dashed ${secondaryCfg.color}` : '1.5px solid rgba(26, 54, 93, 0.15)',
+                                        fontSize: '0.74rem',
+                                        fontWeight: 700,
+                                        outline: 'none',
+                                        cursor: 'pointer',
+                                        background: secondaryCfg ? `${secondaryCfg.color}08` : 'white',
+                                        color: secondaryCfg ? '#0f172a' : '#64748b'
+                                      }}
                                     >
-                                      {indicatorsConfig.map(c => (
+                                      <option value="">— Ninguno (Días-Cama Disp.) —</option>
+                                      {indicatorsConfig.filter(c => c.key !== selectedIndicator).map(c => (
                                         <option key={c.key} value={c.key}>{c.shortTitle}</option>
                                       ))}
                                     </select>
@@ -2980,117 +2875,42 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
                               </div>
 
                               <div style={{ background: 'rgba(26, 54, 93, 0.015)', padding: '12px 18px', borderRadius: '16px', borderLeft: `4px solid ${activeCfg.color}`, marginBottom: '15px' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                                   <span style={{ fontSize: '0.64rem', fontWeight: 800, textTransform: 'uppercase', color: '#64748b' }}>Fórmula Oficial MINSAL</span>
-                                  <span style={{ fontSize: '0.72rem', fontWeight: 800, color: activeCfg.color, background: 'rgba(0,0,0,0.03)', padding: '2px 8px', borderRadius: '5px', fontFamily: 'monospace' }}>{activeCfg.formula}</span>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                    {selectedIndicator === 'disponibles' && (
+                                      <span style={{ fontSize: '0.74rem', fontWeight: 800, color: '#0f766e', background: '#ccfbf1', padding: '3px 10px', borderRadius: '8px', border: '1px solid #99f6e4' }}>
+                                        Promedio diario del período: {(clinicalStatsMetrics.current.camasHabilitadas || 0).toLocaleString('es-CL')} camas
+                                      </span>
+                                    )}
+                                    <span style={{ fontSize: '0.72rem', fontWeight: 800, color: activeCfg.color, background: 'rgba(0,0,0,0.03)', padding: '2px 8px', borderRadius: '5px', fontFamily: 'monospace' }}>{activeCfg.formula}</span>
+                                    {secondaryCfg && (
+                                      <span style={{ fontSize: '0.72rem', fontWeight: 800, color: secondaryCfg.color === activeCfg.color ? '#e11d48' : secondaryCfg.color, background: 'rgba(0,0,0,0.03)', padding: '2px 8px', borderRadius: '5px', fontFamily: 'monospace' }}>
+                                        2° Eje: {secondaryCfg.formula}
+                                      </span>
+                                    )}
+                                  </div>
                                 </div>
                                 <p style={{ margin: '6px 0 0 0', fontSize: '0.76rem', color: '#475569', fontWeight: 600, lineHeight: 1.4 }}>
                                   💡 <strong>Metodología:</strong> {activeCfg.definition}
+                                  {secondaryCfg && (
+                                    <><br />📌 <strong>{secondaryCfg.shortTitle} (2° Eje):</strong> {secondaryCfg.definition}</>
+                                  )}
                                 </p>
                               </div>
 
-                              <div style={{ position: 'relative', marginTop: '10px', flex: 1, display: 'flex', alignItems: 'center' }}>
-                                <div style={{ width: '100%', height: '220px', position: 'relative' }}>
-                                  <svg viewBox="0 0 920 220" width="100%" height="100%" preserveAspectRatio="none" style={{ overflow: 'visible' }}>
-                                    <line x1="60" y1="40" x2="880" y2="40" stroke="rgba(0,0,0,0.03)" strokeDasharray="3 3" />
-                                    <line x1="60" y1="100" x2="880" y2="100" stroke="rgba(0,0,0,0.03)" strokeDasharray="3 3" />
-                                    <line x1="60" y1="160" x2="880" y2="160" stroke="rgba(0,0,0,0.03)" strokeDasharray="3 3" />
-                                    <line x1="60" y1="180" x2="880" y2="180" stroke="rgba(0,0,0,0.08)" />
-
-                                    <text x="15" y="20" fill="#64748b" fontSize="8" fontWeight="800" textTransform="uppercase">EVOLUCIÓN ({activeCfg.unit})</text>
-
-                                    <path d={pathArea} fill={`url(#${activeCfg.gradient})`} opacity="0.04" />
-                                    <path d={pathLine} fill="none" stroke={activeCfg.color} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-
-                                    <defs>
-                                      <linearGradient id="blueAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stopColor="#0284c7" stopOpacity="0.4" />
-                                        <stop offset="100%" stopColor="#0284c7" stopOpacity="0.0" />
-                                      </linearGradient>
-                                      <linearGradient id="purpleAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stopColor="#7c3aed" stopOpacity="0.4" />
-                                        <stop offset="100%" stopColor="#7c3aed" stopOpacity="0.0" />
-                                      </linearGradient>
-                                      <linearGradient id="cyanAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stopColor="#0891b2" stopOpacity="0.4" />
-                                        <stop offset="100%" stopColor="#0891b2" stopOpacity="0.0" />
-                                      </linearGradient>
-                                      <linearGradient id="redAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stopColor="#ef4444" stopOpacity="0.4" />
-                                        <stop offset="100%" stopColor="#ef4444" stopOpacity="0.0" />
-                                      </linearGradient>
-                                      <linearGradient id="tealAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stopColor="#0d9488" stopOpacity="0.4" />
-                                        <stop offset="100%" stopColor="#0d9488" stopOpacity="0.0" />
-                                      </linearGradient>
-                                      <linearGradient id="amberAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.4" />
-                                        <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.0" />
-                                      </linearGradient>
-                                      <linearGradient id="greenAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stopColor="#16a34a" stopOpacity="0.4" />
-                                        <stop offset="100%" stopColor="#16a34a" stopOpacity="0.0" />
-                                      </linearGradient>
-                                      <linearGradient id="indigoAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stopColor="#4f46e5" stopOpacity="0.4" />
-                                        <stop offset="100%" stopColor="#4f46e5" stopOpacity="0.0" />
-                                      </linearGradient>
-                                    </defs>
-
-                                    {points.map((p, idx) => (
-                                      <g key={idx} className="chart-badge-group">
-                                        <circle cx={p.x} cy={p.y} r="5" fill={activeCfg.color} stroke="#ffffff" strokeWidth="2" />
-                                        <text x={p.x} y="202" fill="#64748b" fontSize="8" fontWeight="800" textAnchor="middle">{p.label}</text>
-                                        <text x={p.x} y={p.y - 12} fill={activeCfg.color} fontSize="8" fontWeight="950" textAnchor="middle">
-                                          {activeCfg.valueFormatter(p.val)}
-                                        </text>
-                                        <rect 
-                                          x={p.x - 40}
-                                          y="10"
-                                          width="80"
-                                          height="180"
-                                          fill="transparent"
-                                          style={{ cursor: 'pointer' }}
-                                          onMouseEnter={() => setHoveredIndicatorNode({ ...p, idx })}
-                                          onMouseLeave={() => setHoveredIndicatorNode(null)}
-                                        />
-                                      </g>
-                                    ))}
-                                  </svg>
-                                </div>
-                              </div>
-
-                              <AnimatePresence>
-                                {hoveredIndicatorNode && (
-                                  <motion.div 
-                                    initial={{ opacity: 0, scale: 0.95, y: 10 }}
-                                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                                    exit={{ opacity: 0, scale: 0.95 }}
-                                    style={{ 
-                                      position: 'absolute',
-                                      left: `${Math.min(Math.max((hoveredIndicatorNode.x / 920) * 100, 5), 75)}%`,
-                                      top: '140px',
-                                      padding: '14px',
-                                      background: 'rgba(255, 255, 255, 0.98)',
-                                      border: `2px solid ${activeCfg.color}`,
-                                      borderRadius: '16px',
-                                      boxShadow: '0 10px 30px rgba(0,0,0,0.08)',
-                                      zIndex: 100,
-                                      width: '200px',
-                                      pointerEvents: 'none'
-                                    }}
-                                  >
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px', borderBottom: '1px solid rgba(0,0,0,0.06)', paddingBottom: '6px' }}>
-                                      <Calendar size={12} style={{ color: activeCfg.color }} />
-                                      <span style={{ fontWeight: 850, fontSize: '0.8rem', color: '#1a365d' }}>{hoveredIndicatorNode.fullLabel}</span>
-                                    </div>
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem', fontWeight: 700 }}>
-                                      <span style={{ color: '#64748b' }}>{activeCfg.shortTitle}:</span>
-                                      <span style={{ color: activeCfg.color, fontWeight: 950 }}>{activeCfg.valueFormatter(hoveredIndicatorNode.val)}</span>
-                                    </div>
-                                  </motion.div>
-                                )}
-                              </AnimatePresence>
+                              <EvolucionIndicadorChart
+                                points={points}
+                                title={activeCfg.shortTitle}
+                                unit={activeCfg.unit}
+                                color={activeCfg.color}
+                                formatValue={activeCfg.valueFormatter}
+                                series={chartSeries}
+                                secondaryTitle={secondaryCfg?.shortTitle}
+                                secondaryUnit={secondaryCfg?.unit}
+                                secondaryColor={secondaryCfg ? (secondaryCfg.color === activeCfg.color ? '#e11d48' : secondaryCfg.color) : undefined}
+                                secondaryFormatValue={secondaryCfg?.valueFormatter}
+                              />
                             </div>
 
                             <div className="glass-card border-glow-cyan" style={{ padding: '20px', background: 'white', borderRadius: '24px', border: '1px solid rgba(0,0,0,0.05)', minHeight: '208px', boxSizing: 'border-box' }}>
@@ -3102,7 +2922,7 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
                               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
                                 <div style={{ fontSize: '0.78rem', color: '#475569', fontWeight: 600, lineHeight: 1.45 }}>
                                   <h4 style={{ fontSize: '0.8rem', fontWeight: 850, color: '#0891b2', marginBottom: '6px' }}>
-                                    Estatus de {selectedClinicalService === 'Todas' ? 'Villarrica' : selectedClinicalService}
+                                    Estatus de {isAllServicesFilter(selectedClinicalService) ? 'Villarrica' : selectedClinicalService.map(s => getRemServiceLabel(s, endDate)).join(', ')}
                                   </h4>
                                   <p style={{ marginBottom: '6px' }}>
                                     🏥 <strong>Ocupación Óptima</strong>: La ocupación actual de <strong>{clinicalStatsMetrics.current.occupancyRate.toFixed(1)}%</strong> se encuentra {clinicalStatsMetrics.current.occupancyRate > 85 ? 'ligeramente sobre' : 'dentro de'} los estándares recomendados (80-85%) para mantener resiliencia frente a picos de demanda.
@@ -3177,8 +2997,8 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
                   <div className="glass-card chart-container border-glow-cyan" style={{ marginBottom: '30px' }}>
                     <div className="chart-header">
                       <div>
-                        <h2 className="c-title text-glow-cyan">Historial Dinámico de Ocupación de Camas (Últimos 30 días)</h2>
-                        <p className="c-subtitle">Tendencia de capacidad operativa, ocupación, disponibilidad de camas libres y tasa porcentual de ocupación</p>
+                        <h2 className="c-title text-glow-cyan">Historial Dinámico de Ocupación de Camas</h2>
+                        <p className="c-subtitle">Tendencia de capacidad operativa, ocupación, camas libres y % de ocupación ({startDate} al {endDate})</p>
                       </div>
                       
                       <div className="chart-controls-row" style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap', justifyContent: 'space-between', width: '100%', marginTop: '10px' }}>
@@ -3190,13 +3010,13 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
                             style={{ padding: '8px 12px', borderRadius: '10px', border: '1.5px solid rgba(6, 182, 212, 0.25)', fontSize: '0.8rem', fontWeight: 700, outline: 'none', cursor: 'pointer', background: 'white' }}
                           >
                             <option value="todos">Todas las Unidades (Total General)</option>
-                            <option value="uci">UCI (Intensivos)</option>
-                            <option value="uti">UTI (Intermedios)</option>
-                            <option value="medios">Cuidados Medios</option>
-                            <option value="basicos">Cuidados Básicos</option>
-                            <option value="maternidad">Maternidad y Ginecología</option>
-                            <option value="infantil">Pediatría / Infantil</option>
-                            <option value="neonatologia">Neonatología</option>
+                            <option value="uci">{getRemServiceLabel('uci', endDate)}</option>
+                            <option value="uti">{getRemServiceLabel('uti', endDate)}</option>
+                            <option value="medios">{getRemServiceLabel('medios', endDate)}</option>
+                            <option value="basicos">{getRemServiceLabel('basicos', endDate)}</option>
+                            <option value="maternidad">{getRemServiceLabel('maternidad', endDate)}</option>
+                            <option value="infantil">{getRemServiceLabel('infantil', endDate)}</option>
+                            <option value="neonatologia">{getRemServiceLabel('neonatologia', endDate)}</option>
                           </select>
                         </div>
 
@@ -3528,7 +3348,7 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
                       <div className="unit-card glass-card">
                         <div className="unit-card-header">
                           <span className="unit-badge uci">UCI</span>
-                          <h3>U. de Cuidados Intensivos</h3>
+                          <h3>{getRemServiceLabel('uci', endDate)}</h3>
                         </div>
                         <div className="unit-kpis">
                           <div className="kpi"><span className="lbl">Capacidad</span><strong>{currentOccupancy.uci_disponibles}</strong></div>
@@ -3550,7 +3370,7 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
                       <div className="unit-card glass-card">
                         <div className="unit-card-header">
                           <span className="unit-badge uti">UTI</span>
-                          <h3>U. de Tratamiento Intermedio</h3>
+                          <h3>{getRemServiceLabel('uti', endDate)}</h3>
                         </div>
                         <div className="unit-kpis">
                           <div className="kpi"><span className="lbl">Capacidad</span><strong>{currentOccupancy.uti_disponibles}</strong></div>
@@ -3572,7 +3392,7 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
                       <div className="unit-card glass-card">
                         <div className="unit-card-header">
                           <span className="unit-badge medios">Medios</span>
-                          <h3>Cuidados Medios</h3>
+                          <h3>{getRemServiceLabel('medios', endDate)}</h3>
                         </div>
                         <div className="unit-kpis">
                           <div className="kpi"><span className="lbl">Capacidad</span><strong>{currentOccupancy.cuidados_medios_disponibles}</strong></div>
@@ -3594,7 +3414,7 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
                       <div className="unit-card glass-card">
                         <div className="unit-card-header">
                           <span className="unit-badge basicos">Básicos</span>
-                          <h3>Cuidados Básicos</h3>
+                          <h3>{getRemServiceLabel('basicos', endDate)}</h3>
                         </div>
                         <div className="unit-kpis">
                           <div className="kpi"><span className="lbl">Capacidad</span><strong>{currentOccupancy.cuidados_basicos_disponibles}</strong></div>
@@ -3616,7 +3436,7 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
                       <div className="unit-card glass-card">
                         <div className="unit-card-header">
                           <span className="unit-badge maternidad">Mat</span>
-                          <h3>Maternidad y Ginecología</h3>
+                          <h3>{getRemServiceLabel('maternidad', endDate)}</h3>
                         </div>
                         <div className="unit-kpis">
                           <div className="kpi"><span className="lbl">Capacidad</span><strong>{currentOccupancy.maternidad_disponibles}</strong></div>
@@ -3638,7 +3458,7 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
                       <div className="unit-card glass-card">
                         <div className="unit-card-header">
                           <span className="unit-badge infantil">Inf</span>
-                          <h3>Servicio de Pediatría</h3>
+                          <h3>{getRemServiceLabel('infantil', endDate)}</h3>
                         </div>
                         <div className="unit-kpis">
                           <div className="kpi"><span className="lbl">Capacidad</span><strong>{currentOccupancy.infantil_disponibles}</strong></div>
@@ -4074,7 +3894,7 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
                           >
                             <option value="Todas">Todas las especialidades (Total Establecimiento)</option>
                             {uniqueDropdowns.servicios.map(s => (
-                              <option key={s} value={s}>{s}</option>
+                              <option key={s} value={s}>{getRemServiceLabel(s, endDate)}</option>
                             ))}
                           </select>
                         </div>
@@ -4206,24 +4026,36 @@ export default function ClosedAttentionDashboard({ onBack, initialTab, initialSu
                             <td style={{ padding: '12px 18px', color: '#64748b', fontSize: '0.74rem', fontWeight: 500 }}>Pacientes con egreso efectivo en la misma fecha de su ingreso.</td>
                           </tr>
                           <tr style={{ borderBottom: '1px solid rgba(0,0,0,0.05)', background: '#f8fafc' }}>
-                            <td style={{ padding: '12px 18px', fontWeight: 700, paddingLeft: '30px', color: '#334155' }}>Días Cama Disponibles del Periodo (Habilitadas * Días)</td>
-                            <td style={{ padding: '12px 18px', fontWeight: 900, color: '#0891b2', textAlign: 'center' }}>{rem20Data.diasCamaDisponibles.toLocaleString()}</td>
-                            <td style={{ padding: '12px 18px', color: '#64748b', fontSize: '0.74rem', fontWeight: 500 }}>Camas habilitadas ({rem20Data.camasHabilitadas}) multiplicadas por los días del periodo.</td>
+                            <td style={{ padding: '12px 18px', fontWeight: 700, paddingLeft: '30px', color: '#334155' }}>Días Cama Disponibles del Periodo</td>
+                            <td style={{ padding: '12px 18px', fontWeight: 900, color: rem20Data.hasCuadraturaData ? '#0891b2' : '#dc2626', textAlign: 'center' }}>
+                              {rem20Data.hasCuadraturaData ? rem20Data.diasCamaDisponibles.toLocaleString() : 'Sin datos'}
+                            </td>
+                            <td style={{ padding: '12px 18px', color: '#64748b', fontSize: '0.74rem', fontWeight: 500 }}>
+                              {rem20Data.hasCuadraturaData
+                                ? `Sumatoria diaria real de camas disponibles en Cuadratura (promedio ${rem20Data.camasHabilitadas} camas).`
+                                : 'No existen registros de Cuadratura de Camas para el período seleccionado.'}
+                            </td>
                           </tr>
                           <tr style={{ borderBottom: '1px solid rgba(0,0,0,0.05)', background: 'white' }}>
-                            <td style={{ padding: '12px 18px', fontWeight: 700, paddingLeft: '30px', color: '#334155' }}>Días Cama Ocupadas (Censo de Pacientes-Día)</td>
-                            <td style={{ padding: '12px 18px', fontWeight: 900, color: '#0891b2', textAlign: 'center' }}>{rem20Data.diasCamaOcupadas.toLocaleString()}</td>
-                            <td style={{ padding: '12px 18px', color: '#64748b', fontSize: '0.74rem', fontWeight: 500 }}>Suma acumulada de pacientes internados por cada día del periodo.</td>
+                            <td style={{ padding: '12px 18px', fontWeight: 700, paddingLeft: '30px', color: '#334155' }}>Días Cama Ocupadas</td>
+                            <td style={{ padding: '12px 18px', fontWeight: 900, color: rem20Data.hasCuadraturaData ? '#0891b2' : '#dc2626', textAlign: 'center' }}>
+                              {rem20Data.hasCuadraturaData ? rem20Data.diasCamaOcupadas.toLocaleString() : 'Sin datos'}
+                            </td>
+                            <td style={{ padding: '12px 18px', color: '#64748b', fontSize: '0.74rem', fontWeight: 500 }}>
+                              {rem20Data.hasCuadraturaData
+                                ? 'Sumatoria diaria de camas ocupadas registradas en Cuadratura de Camas.'
+                                : 'No existen registros de Cuadratura de Camas para el período seleccionado.'}
+                            </td>
                           </tr>
                           <tr style={{ borderBottom: '1px solid rgba(0,0,0,0.05)', background: '#f8fafc' }}>
-                            <td style={{ padding: '12px 18px', fontWeight: 700, paddingLeft: '30px', color: '#334155' }}>Días de Estada Total de Egresados Netos</td>
+                            <td style={{ padding: '12px 18px', fontWeight: 700, paddingLeft: '30px', color: '#334155' }}>Días de Estada Total de los Egresados</td>
                             <td style={{ padding: '12px 18px', fontWeight: 900, color: '#0891b2', textAlign: 'center' }}>{rem20Data.diasEstadaTotal.toLocaleString()}</td>
-                            <td style={{ padding: '12px 18px', color: '#64748b', fontSize: '0.74rem', fontWeight: 500 }}>Suma de permanencia de egresados netos (excluye traslados).</td>
+                            <td style={{ padding: '12px 18px', color: '#64748b', fontSize: '0.74rem', fontWeight: 500 }}>Norma DEIS-MINSAL (Fecha Egreso − Fecha Ingreso; mismo día = 1). Incluye todos los egresos del servicio (Altas, Traslados y Fallecidos).</td>
                           </tr>
                           <tr style={{ borderBottom: '2.5px solid rgba(8, 145, 178, 0.2)', background: 'rgba(8, 145, 178, 0.05)' }}>
                             <td style={{ padding: '14px 18px', fontWeight: 900, color: '#0891b2' }}>DÍAS DE ESTADA DE BENEFICIARIOS (FONASA A/B/C/D)</td>
                             <td style={{ padding: '14px 18px', fontWeight: 950, fontSize: '1rem', color: '#0891b2', textAlign: 'center' }}>{rem20Data.diasEstadaBeneficiarios.toLocaleString()}</td>
-                            <td style={{ padding: '14px 18px', color: '#0891b2', fontSize: '0.74rem', fontWeight: 800 }}>Permanencia total correspondiente a usuarios beneficiarios legales.</td>
+                            <td style={{ padding: '14px 18px', color: '#0891b2', fontSize: '0.74rem', fontWeight: 800 }}>Sin campo previsión en base exportada (muestra Total DEIS).</td>
                           </tr>
                         </tbody>
                       </table>

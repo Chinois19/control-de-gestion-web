@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import MultiSelectSearch from './MultiSelectSearch';
 import { 
   ArrowLeft, 
   Activity, 
@@ -37,12 +38,12 @@ export default function MammographyDashboard({ onBack, initialTab = 'summary', i
   const [endDate, setEndDate] = useState('2026-12-31');
   const [periodPreset, setPeriodPreset] = useState('2025_2026');
   
-  // Other Filter States
-  const [selectedFuncionario, setSelectedFuncionario] = useState('Todas');
-  const [selectedEstablecimiento, setSelectedEstablecimiento] = useState('Todas');
-  const [selectedRangoEdad, setSelectedRangoEdad] = useState('Todas');
-  const [selectedEstadoAtencion, setSelectedEstadoAtencion] = useState(initialFilterNsp ? 'No se presentó' : 'Todas'); // Default 'Todas'
-  const [selectedModalidad, setSelectedModalidad] = useState('Todas');
+  // Other Filter States (multi-select arrays; empty = todas)
+  const [selectedFuncionario, setSelectedFuncionario] = useState([]);
+  const [selectedEstablecimiento, setSelectedEstablecimiento] = useState([]);
+  const [selectedRangoEdad, setSelectedRangoEdad] = useState([]);
+  const [selectedEstadoAtencion, setSelectedEstadoAtencion] = useState(initialFilterNsp ? ['No se presentó'] : []);
+  const [selectedModalidad, setSelectedModalidad] = useState([]);
 
   useEffect(() => {
     if (initialTab) {
@@ -52,7 +53,7 @@ export default function MammographyDashboard({ onBack, initialTab = 'summary', i
 
   useEffect(() => {
     if (initialFilterNsp) {
-      setSelectedEstadoAtencion('No se presentó');
+      setSelectedEstadoAtencion(['No se presentó']);
     }
   }, [initialFilterNsp]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -258,11 +259,11 @@ export default function MammographyDashboard({ onBack, initialTab = 'summary', i
         if (endDate && item.fechaAtencion > endDate) return false;
       }
       
-      if (selectedFuncionario !== 'Todas' && item.funcionario !== selectedFuncionario) return false;
-      if (selectedEstablecimiento !== 'Todas' && item.establecimiento !== selectedEstablecimiento) return false;
-      if (selectedRangoEdad !== 'Todas' && item.grupoEdad !== selectedRangoEdad) return false;
-      if (selectedEstadoAtencion !== 'Todas' && item.estadoAtencion !== selectedEstadoAtencion) return false;
-      if (selectedModalidad !== 'Todas' && item.modalidadAtencion !== selectedModalidad) return false;
+      if (selectedFuncionario.length > 0 && !selectedFuncionario.includes(item.funcionario)) return false;
+      if (selectedEstablecimiento.length > 0 && !selectedEstablecimiento.includes(item.establecimiento)) return false;
+      if (selectedRangoEdad.length > 0 && !selectedRangoEdad.includes(item.grupoEdad)) return false;
+      if (selectedEstadoAtencion.length > 0 && !selectedEstadoAtencion.includes(item.estadoAtencion)) return false;
+      if (selectedModalidad.length > 0 && !selectedModalidad.includes(item.modalidadAtencion)) return false;
       
       if (searchQuery) {
         const query = searchQuery.toLowerCase();
@@ -339,7 +340,7 @@ export default function MammographyDashboard({ onBack, initialTab = 'summary', i
     processedData.forEach(d => {
       if (!d.fechaAtencion || d.fechaAtencion === 'N/A') return;
       // Filter out records that are NOT "Se presentó" for YoY if the main filter is "Se presentó"
-      if (selectedEstadoAtencion !== 'Todas' && d.estadoAtencion !== selectedEstadoAtencion) return;
+      if (selectedEstadoAtencion.length > 0 && !selectedEstadoAtencion.includes(d.estadoAtencion)) return;
       
       const dDate = new Date(d.fechaAtencion);
       if (dDate >= priorStart && dDate <= priorEnd) {
@@ -369,9 +370,9 @@ export default function MammographyDashboard({ onBack, initialTab = 'summary', i
       if (d.fechaAtencion === 'N/A') return;
       if (startDate && d.fechaAtencion < startDate) return;
       if (endDate && d.fechaAtencion > endDate) return;
-      if (selectedFuncionario !== 'Todas' && d.funcionario !== selectedFuncionario) return;
-      if (selectedEstablecimiento !== 'Todas' && d.establecimiento !== selectedEstablecimiento) return;
-      if (selectedRangoEdad !== 'Todas' && d.grupoEdad !== selectedRangoEdad) return;
+      if (selectedFuncionario.length > 0 && !selectedFuncionario.includes(d.funcionario)) return;
+      if (selectedEstablecimiento.length > 0 && !selectedEstablecimiento.includes(d.establecimiento)) return;
+      if (selectedRangoEdad.length > 0 && !selectedRangoEdad.includes(d.grupoEdad)) return;
 
       const ym = d.yearMonthKey;
       monthlyTotalMap[ym] = (monthlyTotalMap[ym] || 0) + 1;
@@ -603,7 +604,9 @@ export default function MammographyDashboard({ onBack, initialTab = 'summary', i
         atencionCerrada: 0,
         atencionAbierta: 0,
         urgencia: 0,
+        convenios: 0,
         operativos: 0,
+        compras: 0,
         total: 0
       };
     });
@@ -618,10 +621,10 @@ export default function MammographyDashboard({ onBack, initialTab = 'summary', i
         if (startDate && r.fechaAtencion < startDate) return;
         if (endDate && r.fechaAtencion > endDate) return;
       }
-      if (selectedFuncionario !== 'Todas' && r.funcionario !== selectedFuncionario) return;
-      if (selectedEstablecimiento !== 'Todas' && r.establecimiento !== selectedEstablecimiento) return;
-      if (selectedRangoEdad !== 'Todas' && r.grupoEdad !== selectedRangoEdad) return;
-      if (selectedModalidad !== 'Todas' && r.modalidadAtencion !== selectedModalidad) return;
+      if (selectedFuncionario.length > 0 && !selectedFuncionario.includes(r.funcionario)) return;
+      if (selectedEstablecimiento.length > 0 && !selectedEstablecimiento.includes(r.establecimiento)) return;
+      if (selectedRangoEdad.length > 0 && !selectedRangoEdad.includes(r.grupoEdad)) return;
+      if (selectedModalidad.length > 0 && !selectedModalidad.includes(r.modalidadAtencion)) return;
       
       if (searchQuery) {
         const query = searchQuery.toLowerCase();
@@ -636,7 +639,10 @@ export default function MammographyDashboard({ onBack, initialTab = 'summary', i
       const cerrado = r.procedencia === 'Atención Cerrada';
       const abierto = r.procedencia === 'Atención Abierta';
       const urg = r.procedencia === 'Urgencia';
-      const op = isOperativo(r);
+      const modStr = String(r.modalidadAtencion || '').toLowerCase();
+      const isConv = modStr.includes('convenio');
+      const isOp = modStr.includes('operativo') || modStr.includes('ronda') || modStr.includes('terreno') || modStr.includes('campaña');
+      const isComp = modStr.includes('compra') || modStr.includes('licitaci');
 
       categories.forEach(c => {
         if (r[c.key]) {
@@ -649,13 +655,15 @@ export default function MammographyDashboard({ onBack, initialTab = 'summary', i
           else if (abierto) item.atencionAbierta++;
           else if (urg) item.urgencia++;
 
-          if (op) item.operativos++;
+          if (isConv) item.convenios++;
+          else if (isOp) item.operativos++;
+          else if (isComp) item.compras++;
         }
       });
     });
 
     return Object.values(aggregation).filter(item => item.total > 0 || ['Mamografía Bilateral', 'Mamografía Unilateral', 'Mamografía Complementaria'].includes(item.name));
-  }, [processedData, startDate, endDate, selectedFuncionario, selectedEstablecimiento, selectedRangoEdad, searchQuery]);
+  }, [processedData, startDate, endDate, selectedFuncionario, selectedEstablecimiento, selectedRangoEdad, selectedModalidad, searchQuery]);
 
   // Paginated Patient Grid
   const paginatedGridData = useMemo(() => {
@@ -783,8 +791,6 @@ export default function MammographyDashboard({ onBack, initialTab = 'summary', i
           </button>
           <div>
             <div className="header-badges">
-              <span className="live-status"><span className="pulse-dot"></span> REDCap Activo</span>
-              <span className="api-badge">API Hospital Villarrica</span>
               <span className="update-badge">📅 Carga Semanal: {lastUpdated}</span>
             </div>
             <h1 className="portal-title">Producción de Mamografías</h1>
@@ -898,43 +904,65 @@ export default function MammographyDashboard({ onBack, initialTab = 'summary', i
 
           <div className="filter-item">
             <label>ESTABLECIMIENTO DE ORIGEN</label>
-            <select value={selectedEstablecimiento} onChange={(e) => setSelectedEstablecimiento(e.target.value)}>
-              <option value="Todas">Todos los centros</option>
-              {filtersList.establecimientos.map(e => <option key={e} value={e}>{e}</option>)}
-            </select>
+            <MultiSelectSearch
+              options={filtersList.establecimientos.map(e => ({ value: e, label: e }))}
+              selectedValues={selectedEstablecimiento}
+              onChange={setSelectedEstablecimiento}
+              placeholder="Todos los centros"
+              searchPlaceholder="Buscar centro..."
+              minWidth="100%"
+            />
           </div>
 
           <div className="filter-item">
             <label>RANGOS DE EDAD</label>
-            <select value={selectedRangoEdad} onChange={(e) => setSelectedRangoEdad(e.target.value)}>
-              <option value="Todas">Todos los rangos</option>
-              <option value="50 a 69 años">50 a 69 años (Tamizaje Objetivo)</option>
-              <option value="Otros rangos de edad">Otros rangos de edad</option>
-            </select>
+            <MultiSelectSearch
+              options={[
+                { value: '50 a 69 años', label: '50 a 69 años (Tamizaje Objetivo)' },
+                { value: 'Otros rangos de edad', label: 'Otros rangos de edad' },
+              ]}
+              selectedValues={selectedRangoEdad}
+              onChange={setSelectedRangoEdad}
+              placeholder="Todos los rangos"
+              searchPlaceholder="Buscar rango..."
+              minWidth="100%"
+            />
           </div>
 
           <div className="filter-item">
             <label>ESTADO DE LA ATENCIÓN</label>
-            <select value={selectedEstadoAtencion} onChange={(e) => setSelectedEstadoAtencion(e.target.value)}>
-              <option value="Todas">Todos los estados</option>
-              {filtersList.estados.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
+            <MultiSelectSearch
+              options={filtersList.estados.map(s => ({ value: s, label: s }))}
+              selectedValues={selectedEstadoAtencion}
+              onChange={setSelectedEstadoAtencion}
+              placeholder="Todos los estados"
+              searchPlaceholder="Buscar estado..."
+              minWidth="100%"
+            />
           </div>
 
           <div className="filter-item">
             <label>PROFESIONAL QUE ATIENDE</label>
-            <select value={selectedFuncionario} onChange={(e) => setSelectedFuncionario(e.target.value)}>
-              <option value="Todas">Todos los profesionales</option>
-              {filtersList.funcionarios.map(f => <option key={f} value={f}>{f}</option>)}
-            </select>
+            <MultiSelectSearch
+              options={filtersList.funcionarios.map(f => ({ value: f, label: f }))}
+              selectedValues={selectedFuncionario}
+              onChange={setSelectedFuncionario}
+              placeholder="Todos los profesionales"
+              searchPlaceholder="Buscar profesional..."
+              minWidth="100%"
+            />
           </div>
 
           <div className="filter-item">
             <label>MODALIDAD DE ATENCIÓN</label>
-            <select value={selectedModalidad} onChange={(e) => setSelectedModalidad(e.target.value)}>
-              <option value="Todas">Todas las modalidades</option>
-              {filtersList.modalidades.map(m => <option key={m} value={m}>{m}</option>)}
-            </select>
+            <MultiSelectSearch
+              options={filtersList.modalidades.map(m => ({ value: m, label: m }))}
+              selectedValues={selectedModalidad}
+              onChange={setSelectedModalidad}
+              placeholder="Todas las modalidades"
+              searchPlaceholder="Buscar modalidad..."
+              minWidth="100%"
+            />
           </div>
 
           <div className="sidebar-stats">
@@ -1642,9 +1670,6 @@ export default function MammographyDashboard({ onBack, initialTab = 'summary', i
                         Consolidado de prestaciones de mamografías realizadas según previsión, procedencia clínica y operativos especiales.
                       </p>
                     </div>
-                    <span className="live-status" style={{ background: 'rgba(26, 54, 93, 0.05)', color: 'var(--primary-accent)', fontSize: '0.74rem', fontWeight: 800, padding: '6px 14px', borderRadius: '12px', border: '1px solid rgba(26,54,93,0.1)' }}>
-                      🔒 Datos Anónimos Públicos
-                    </span>
                   </div>
                 </div>
 
@@ -1658,14 +1683,16 @@ export default function MammographyDashboard({ onBack, initialTab = 'summary', i
                         <th>Atención Cerrada</th>
                         <th>Atención Abierta</th>
                         <th>Urgencia</th>
-                        <th style={{ background: 'rgba(107, 33, 168, 0.04)', color: '#6b21a8', fontWeight: 800 }}>Operativos</th>
+                        <th style={{ background: 'rgba(14, 116, 144, 0.05)', color: '#0e7490', fontWeight: 800 }}>Convenios<div style={{ fontSize: '0.62rem', fontWeight: 600, opacity: 0.8 }}>Prod. Intrahospital</div></th>
+                        <th style={{ background: 'rgba(107, 33, 168, 0.05)', color: '#6b21a8', fontWeight: 800 }}>Operativo</th>
+                        <th style={{ background: 'rgba(180, 83, 9, 0.05)', color: '#b45309', fontWeight: 800 }}>Compras Realizadas</th>
                         <th style={{ background: 'var(--primary-accent-rgba, rgba(26, 54, 93, 0.04))', color: 'var(--primary-accent)', fontWeight: 800 }}>Total Realizado</th>
                       </tr>
                     </thead>
                     <tbody>
                       {remData.length === 0 ? (
                         <tr>
-                          <td colSpan={8} style={{ textAlign: 'center', padding: '50px', color: '#64748b', fontSize: '0.9rem', fontWeight: 600 }}>
+                          <td colSpan={10} style={{ textAlign: 'center', padding: '50px', color: '#64748b', fontSize: '0.9rem', fontWeight: 600 }}>
                             No hay procedimientos realizados registrados para los filtros seleccionados.
                           </td>
                         </tr>
@@ -1680,8 +1707,14 @@ export default function MammographyDashboard({ onBack, initialTab = 'summary', i
                             <td className="data-cell">{row.atencionCerrada.toLocaleString()}</td>
                             <td className="data-cell">{row.atencionAbierta.toLocaleString()}</td>
                             <td className="data-cell">{row.urgencia.toLocaleString()}</td>
+                            <td className="data-cell" style={{ fontWeight: 800, color: '#0e7490', background: 'rgba(14, 116, 144, 0.02)' }}>
+                              {row.convenios.toLocaleString()}
+                            </td>
                             <td className="data-cell" style={{ fontWeight: 800, color: '#6b21a8', background: 'rgba(107, 33, 168, 0.02)' }}>
                               {row.operativos.toLocaleString()}
+                            </td>
+                            <td className="data-cell" style={{ fontWeight: 800, color: '#b45309', background: 'rgba(180, 83, 9, 0.02)' }}>
+                              {row.compras.toLocaleString()}
                             </td>
                             <td className="row-total-cell" style={{ fontWeight: 800, background: 'rgba(26, 54, 93, 0.02)' }}>
                               {row.total.toLocaleString()}
@@ -1709,8 +1742,14 @@ export default function MammographyDashboard({ onBack, initialTab = 'summary', i
                           <td className="total-cell" style={{ fontWeight: 800 }}>
                             {remData.reduce((sum, r) => sum + r.urgencia, 0).toLocaleString()}
                           </td>
+                          <td className="total-cell" style={{ fontWeight: 900, color: '#0e7490', background: 'rgba(14, 116, 144, 0.04)' }}>
+                            {remData.reduce((sum, r) => sum + r.convenios, 0).toLocaleString()}
+                          </td>
                           <td className="total-cell" style={{ fontWeight: 900, color: '#6b21a8', background: 'rgba(107, 33, 168, 0.04)' }}>
                             {remData.reduce((sum, r) => sum + r.operativos, 0).toLocaleString()}
+                          </td>
+                          <td className="total-cell" style={{ fontWeight: 900, color: '#b45309', background: 'rgba(180, 83, 9, 0.04)' }}>
+                            {remData.reduce((sum, r) => sum + r.compras, 0).toLocaleString()}
                           </td>
                           <td className="grand-total-cell" style={{ fontWeight: 900, color: 'var(--primary-accent)', background: 'rgba(26, 54, 93, 0.05)' }}>
                             {remData.reduce((sum, r) => sum + r.total, 0).toLocaleString()}

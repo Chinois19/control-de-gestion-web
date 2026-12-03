@@ -48,11 +48,11 @@ code = code.replace(
 
 // 6. Sidebar render condition
 code = code.replace(
-  '// Sidebar for \\'tabla\\'',
-  '// Sidebar for \\'tabla\\' and \\'informe-crr\\''
+  '// Sidebar for \'tabla\'',
+  '// Sidebar for \'tabla\' and \'informe-crr\''
 );
 code = code.replace(
-  'if (activeTab === \\'tabla\\') {',
+  'if (activeTab === \'tabla\') {',
   'if (activeTab === \'tabla\' || activeTab === \'informe-crr\') {'
 );
 

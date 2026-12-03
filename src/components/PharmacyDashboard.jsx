@@ -425,7 +425,7 @@ export default function PharmacyDashboard({ onBack }) {
         
         {lastUpdated && (
           <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-            <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>Caché de Datos</span>
+            <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>Última Actualización</span>
             <strong style={{ fontSize: '0.78rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '5px' }}>
               <RefreshCw size={12} className="text-glow-cyan" /> {new Date(lastUpdated).toLocaleString('es-CL')}
             </strong>

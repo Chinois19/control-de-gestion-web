@@ -1,6 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { ChevronDown, ChevronRight, ArrowLeft, Users, Info, Clock, Activity, BookOpen, AlertTriangle, CheckCircle, Filter, Briefcase } from 'lucide-react';
 import { programacionProfesionales } from '../data/programacionVillarrica2026';
+import GlosaTooltip from './GlosaTooltip';
+import { matchesAllTokens, rebuildProfesional, rebuildGroup } from '../utils/programacionFilters';
 
 // ─── SHARED HELPERS ──────────────────────────────────────────────────────────
 const RR_CONFIG = {
@@ -10,8 +12,14 @@ const RR_CONFIG = {
 };
 
 const PROCESO_COLORS = {
-  Ambulatorio: { color: '#6366f1', bg: 'rgba(99,102,241,0.1)' },
-  Quirúrgico: { color: '#0ea5e9', bg: 'rgba(14,165,233,0.1)' },
+  Ambulatorio: { color: '#6366f1', bg: 'rgba(99,102,241,0.12)' },
+  Hospitalizado: { color: '#10b981', bg: 'rgba(16,185,129,0.12)' },
+  Quirúrgico: { color: '#0ea5e9', bg: 'rgba(14,165,233,0.12)' },
+  Urgencia: { color: '#ef4444', bg: 'rgba(239,68,68,0.12)' },
+  HD: { color: '#8b5cf6', bg: 'rgba(139,92,246,0.12)' },
+  'UTM-LAB-AP': { color: '#f59e0b', bg: 'rgba(245,158,11,0.12)' },
+  'A. Social': { color: '#ec4899', bg: 'rgba(236,72,153,0.12)' },
+  Farmacia: { color: '#14b8a6', bg: 'rgba(20,184,166,0.12)' },
 };
 
 const PROFESION_COLORS = {
@@ -39,60 +47,6 @@ function RRBadge({ rr, size = 'sm' }) {
   );
 }
 
-function GlosaTooltip({ glosa, actividad }) {
-  const [show, setShow] = useState(false);
-  if (!glosa) return <span style={{ fontSize: '0.82rem', color: '#334155' }}>{actividad}</span>;
-  return (
-    <span style={{ position: 'relative', display: 'inline-block' }}
-      onMouseEnter={() => setShow(true)} onMouseLeave={() => setShow(false)}>
-      <span style={{ fontSize: '0.82rem', color: '#334155', cursor: 'help', borderBottom: '1px dashed #6366f1' }}>
-        {actividad}
-      </span>
-      {show && (
-        <div style={{
-          position: 'absolute', bottom: '100%', left: 0, zIndex: 9999, width: '340px',
-          background: '#1e293b', color: '#f1f5f9', borderRadius: '12px', padding: '14px 16px',
-          boxShadow: '0 8px 32px rgba(0,0,0,0.4)', fontSize: '0.75rem', lineHeight: '1.6',
-          marginBottom: '8px',
-        }}>
-          <div style={{ fontWeight: 800, color: '#818cf8', fontSize: '0.7rem', textTransform: 'uppercase', marginBottom: '8px' }}>
-            📋 Cómo registrar en el aplicativo
-          </div>
-          {glosa.actPlanilla && (
-            <div style={{ marginBottom: '4px' }}>
-              <span style={{ color: '#94a3b8' }}>Actividad planilla: </span>
-              <span style={{ color: '#e2e8f0', fontWeight: 600 }}>{glosa.actPlanilla}</span>
-            </div>
-          )}
-          {glosa.grupoRCE && glosa.grupoRCE !== 'Sin RCE' && (
-            <div style={{ marginBottom: '4px' }}>
-              <span style={{ color: '#94a3b8' }}>Grupo RCE: </span>
-              <span style={{ color: '#e2e8f0' }}>{glosa.grupoRCE}</span>
-            </div>
-          )}
-          {glosa.actRCE && glosa.actRCE !== 'Sin RCE' && (
-            <div style={{ marginBottom: '4px' }}>
-              <span style={{ color: '#94a3b8' }}>Actividad RCE: </span>
-              <span style={{ color: '#a5b4fc', fontWeight: 600 }}>{glosa.actRCE}</span>
-            </div>
-          )}
-          {glosa.rem && glosa.rem !== 'N/A' && (
-            <div style={{ marginBottom: '4px' }}>
-              <span style={{ color: '#94a3b8' }}>Serie REM: </span>
-              <span style={{ color: '#6ee7b7' }}>{glosa.rem}</span>
-            </div>
-          )}
-          {glosa.descripcion && (
-            <div style={{ marginTop: '8px', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '8px', color: '#94a3b8', fontSize: '0.7rem' }}>
-              {glosa.descripcion.substring(0, 200)}{glosa.descripcion.length > 200 ? '...' : ''}
-            </div>
-          )}
-        </div>
-      )}
-    </span>
-  );
-}
-
 function ActividadesTable({ actividades, filterRR }) {
   const filtered = filterRR === 'todos' ? actividades : actividades.filter(a => a.rr === filterRR);
   if (!filtered.length) return (
@@ -116,7 +70,7 @@ function ActividadesTable({ actividades, filterRR }) {
             return (
               <tr key={i} style={{ borderBottom: '1px solid #f1f5f9', background: i % 2 === 0 ? 'transparent' : 'rgba(248,250,252,0.5)' }}>
                 <td style={{ padding: '8px 12px', maxWidth: '280px' }}>
-                  <GlosaTooltip glosa={act.glosa} actividad={act.actividad} />
+                  <GlosaTooltip glosa={act.glosa} actividad={act.actividad} rendimiento={act.rendimiento} />
                 </td>
                 <td style={{ padding: '8px 12px' }}>
                   {act.proceso ? (
@@ -140,8 +94,9 @@ function ActividadesTable({ actividades, filterRR }) {
   );
 }
 
-function ProfesionalRow({ prof, filterRR }) {
+function ProfesionalRow({ prof, filterRR, autoOpen }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => { if (autoOpen) setOpen(true); }, [autoOpen]);
   const actsR = prof.actividades.filter(a => a.rr === 'R');
   const totalR = actsR.reduce((s, a) => s + a.prod1Sem + a.prod2Sem, 0);
   return (
@@ -176,8 +131,9 @@ function ProfesionalRow({ prof, filterRR }) {
   );
 }
 
-function ProfesionRow({ grp, filterRR, profColor }) {
+function ProfesionRow({ grp, filterRR, profColor, autoOpen }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => { if (autoOpen) setOpen(true); }, [autoOpen]);
   const allActs = grp.profesionales.flatMap(p => p.actividades);
   const totalR = allActs.filter(a => a.rr === 'R').reduce((s, a) => s + a.prod1Sem + a.prod2Sem, 0);
   const pctR = grp.totalProd > 0 ? Math.round((totalR / grp.totalProd) * 100) : 0;
@@ -223,7 +179,7 @@ function ProfesionRow({ grp, filterRR, profColor }) {
             ))}
           </div>
           {grp.profesionales.map(prof => (
-            <ProfesionalRow key={prof.nombre} prof={prof} filterRR={filterRR} />
+            <ProfesionalRow key={prof.nombre} prof={prof} filterRR={filterRR} autoOpen={autoOpen} />
           ))}
         </div>
       )}
@@ -233,7 +189,20 @@ function ProfesionRow({ grp, filterRR, profColor }) {
 
 export default function ProgramacionProfesionalesDashboard({ onBack, initialSearch }) {
   const [searchGrp, setSearchGrp] = useState(initialSearch || '');
+  const [searchProf, setSearchProf] = useState('');
   const [filterRR, setFilterRR] = useState('todos');
+  const [filterProceso, setFilterProceso] = useState('todos');
+
+  const availableProcesos = useMemo(() => {
+    const counts = {};
+    programacionProfesionales.filter(g => g.nombre !== 'Sin agrupación').forEach(g =>
+      g.profesionales.forEach(p => p.actividades.forEach(a => {
+        const pr = (a.proceso || '').trim();
+        if (pr) counts[pr] = (counts[pr] || 0) + 1;
+      }))
+    );
+    return Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k]) => k);
+  }, []);
 
   const totalGrupos = programacionProfesionales.filter(g => g.nombre !== 'Sin agrupación').length;
   const totalProfs = programacionProfesionales.reduce((s, g) => s + g.numProfesionales, 0);
@@ -250,8 +219,20 @@ export default function ProgramacionProfesionalesDashboard({ onBack, initialSear
       const q = searchGrp.toLowerCase();
       data = data.filter(g => g.nombre.toLowerCase().includes(q));
     }
+    if (filterProceso !== 'todos') {
+      data = data.map(g => {
+        const profesionales = g.profesionales
+          .map(p => rebuildProfesional(p, p.actividades.filter(a => a.proceso === filterProceso)))
+          .filter(p => p.actividades.length > 0);
+        return rebuildGroup(g, profesionales);
+      }).filter(g => g.profesionales.length > 0);
+    }
+    if (searchProf.trim()) {
+      data = data.map(g => rebuildGroup(g, g.profesionales.filter(p => matchesAllTokens(p.nombre, searchProf))))
+        .filter(g => g.profesionales.length > 0);
+    }
     return data;
-  }, [searchGrp]);
+  }, [searchGrp, searchProf, filterProceso]);
 
   const kpis = [
     { label: 'Grupos Profesionales', value: totalGrupos, color: '#6366f1' },
@@ -327,6 +308,18 @@ export default function ProgramacionProfesionalesDashboard({ onBack, initialSear
           />
           <Filter size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
         </div>
+        <div style={{ position: 'relative', flex: '1', minWidth: '220px', maxWidth: '340px' }}>
+          <input
+            placeholder="Buscar profesional (nombre o apellido)..."
+            value={searchProf}
+            onChange={e => setSearchProf(e.target.value)}
+            style={{ width: '100%', padding: '10px 34px 10px 40px', borderRadius: '10px', border: searchProf.trim() ? '1px solid #0284c7' : '1px solid #e2e8f0', fontSize: '0.88rem', outline: 'none', background: 'white', boxSizing: 'border-box' }}
+          />
+          <Users size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: searchProf.trim() ? '#0284c7' : '#94a3b8' }} />
+          {searchProf && (
+            <button onClick={() => setSearchProf('')} title="Limpiar" style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', border: 'none', background: 'transparent', color: '#94a3b8', cursor: 'pointer', fontSize: '1rem', lineHeight: 1 }}>×</button>
+          )}
+        </div>
         <div style={{ display: 'flex', gap: '6px', background: 'white', padding: '4px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
           {['todos', 'R', 'NR'].map(v => (
             <button key={v} onClick={() => setFilterRR(v)} style={{
@@ -336,6 +329,18 @@ export default function ProgramacionProfesionalesDashboard({ onBack, initialSear
               color: filterRR === v ? 'white' : '#64748b'
             }}>
               {v === 'todos' ? 'Todos' : v === 'R' ? '✓ Solo R' : '— Solo NR'}
+            </button>
+          ))}
+        </div>
+        <div style={{ display: 'flex', gap: '6px', background: 'white', padding: '4px', borderRadius: '10px', border: '1px solid #e2e8f0', flexWrap: 'wrap' }}>
+          {['todos', ...availableProcesos].map(v => (
+            <button key={v} onClick={() => setFilterProceso(v)} style={{
+              padding: '6px 12px', borderRadius: '7px', border: 'none', cursor: 'pointer',
+              fontSize: '0.76rem', fontWeight: 700, transition: 'all 0.2s',
+              background: filterProceso === v ? '#0284c7' : 'transparent',
+              color: filterProceso === v ? 'white' : '#64748b'
+            }}>
+              {v === 'todos' ? 'Todo proceso' : v}
             </button>
           ))}
         </div>
@@ -356,7 +361,7 @@ export default function ProgramacionProfesionalesDashboard({ onBack, initialSear
       {/* Grupos */}
       <div style={{ margin: '0 40px', paddingBottom: '60px' }}>
         {filtered.map(grp => (
-          <ProfesionRow key={grp.nombre} grp={grp} filterRR={filterRR} profColor={PROFESION_COLORS[grp.nombre]} />
+          <ProfesionRow key={grp.nombre} grp={grp} filterRR={filterRR} profColor={PROFESION_COLORS[grp.nombre]} autoOpen={searchProf.trim().length > 0} />
         ))}
       </div>
     </div>

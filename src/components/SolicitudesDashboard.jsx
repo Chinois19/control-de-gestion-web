@@ -444,7 +444,6 @@ export default function SolicitudesDashboard({ onBack }) {
           </button>
           <div>
             <div className="header-badges">
-              <span className="live-status"><span className="pulse-dot"></span> REDCap Activo</span>
               <span className="api-badge">OIRS Hospital Villarrica</span>
               <span className="update-badge">📅 Carga: {lastUpdated}</span>
             </div>

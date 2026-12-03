@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import MultiSelectSearch from './MultiSelectSearch';
 import { 
   ArrowLeft, 
   Calendar, 
@@ -35,12 +36,12 @@ export default function UltrasoundDashboard({ onBack, initialTab = 'summary', in
   const [startDate, setStartDate] = useState('2025-01-01');
   const [endDate, setEndDate] = useState('2026-12-31');
   const [periodPreset, setPeriodPreset] = useState('2025_2026');
-  const [selectedFuncionario, setSelectedFuncionario] = useState('Todas');
-  const [selectedEstablecimiento, setSelectedEstablecimiento] = useState('Todas');
-  const [selectedRangoEdad, setSelectedRangoEdad] = useState('Todas');
-  const [selectedEstadoAtencion, setSelectedEstadoAtencion] = useState(initialFilterNsp ? 'No se presentó' : 'Todas');
-  const [selectedProcedencia, setSelectedProcedencia] = useState('Todas');
-  const [selectedModalidad, setSelectedModalidad] = useState('Todas');
+  const [selectedFuncionario, setSelectedFuncionario] = useState([]);
+  const [selectedEstablecimiento, setSelectedEstablecimiento] = useState([]);
+  const [selectedRangoEdad, setSelectedRangoEdad] = useState([]);
+  const [selectedEstadoAtencion, setSelectedEstadoAtencion] = useState(initialFilterNsp ? ['No se presentó'] : []);
+  const [selectedProcedencia, setSelectedProcedencia] = useState([]);
+  const [selectedModalidad, setSelectedModalidad] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   
   // Pagination
@@ -58,7 +59,7 @@ export default function UltrasoundDashboard({ onBack, initialTab = 'summary', in
 
   useEffect(() => {
     if (initialFilterNsp) {
-      setSelectedEstadoAtencion('No se presentó');
+      setSelectedEstadoAtencion(['No se presentó']);
     }
   }, [initialFilterNsp]);
 
@@ -67,11 +68,25 @@ export default function UltrasoundDashboard({ onBack, initialTab = 'summary', in
     async function loadData() {
       try {
         setLoading(true);
-        const response = await fetch('/data/ultrasound_cached.json');
-        if (!response.ok) {
-          throw new Error('No se pudo cargar el caché de ecografías de REDCap.');
+        let data;
+        try {
+          const resGz = await fetch('/data/ultrasound_cached.json.gz?' + Date.now());
+          if (resGz.ok && typeof DecompressionStream !== 'undefined') {
+            const ds = new DecompressionStream('gzip');
+            const decompressed = resGz.body.pipeThrough(ds);
+            data = await new Response(decompressed).json();
+          }
+        } catch (e) {
+          console.warn('Fallback a .json sin comprimir para Ecografías:', e);
         }
-        const data = await response.json();
+
+        if (!data) {
+          const response = await fetch('/data/ultrasound_cached.json');
+          if (!response.ok) {
+            throw new Error('No se pudo cargar el caché de ecografías de REDCap.');
+          }
+          data = await response.json();
+        }
         
         // Parse dates and clean numbers
         const cleaned = data.records.map((r, idx) => ({
@@ -162,17 +177,17 @@ export default function UltrasoundDashboard({ onBack, initialTab = 'summary', in
         return false;
       }
 
-      // Dropdown Filters
-      if (selectedEstablecimiento !== 'Todas' && r.establecimiento_de_origen !== selectedEstablecimiento) return false;
-      if (selectedFuncionario !== 'Todas' && r.medico !== selectedFuncionario) return false;
-      if (selectedEstadoAtencion !== 'Todas' && r.estadoAtencion !== selectedEstadoAtencion) return false;
-      if (selectedProcedencia !== 'Todas' && r.procedencia_de_derivaci_n !== selectedProcedencia) return false;
-      if (selectedModalidad !== 'Todas' && (r.modalidad_de_atenci_n || 'Sin Informar').trim() !== selectedModalidad) return false;
+      // Dropdown Filters (multi-select)
+      if (selectedEstablecimiento.length > 0 && !selectedEstablecimiento.includes(r.establecimiento_de_origen)) return false;
+      if (selectedFuncionario.length > 0 && !selectedFuncionario.includes(r.medico)) return false;
+      if (selectedEstadoAtencion.length > 0 && !selectedEstadoAtencion.includes(r.estadoAtencion)) return false;
+      if (selectedProcedencia.length > 0 && !selectedProcedencia.includes(r.procedencia_de_derivaci_n)) return false;
+      if (selectedModalidad.length > 0 && !selectedModalidad.includes((r.modalidad_de_atenci_n || 'Sin Informar').trim())) return false;
       
       // Age range filter
-      if (selectedRangoEdad !== 'Todas') {
+      if (selectedRangoEdad.length > 0) {
         const range = getAgeRange(r.edad);
-        if (range !== selectedRangoEdad) return false;
+        if (!selectedRangoEdad.includes(range)) return false;
       }
 
       // Text Search query (safe for non-patient terms)
@@ -406,7 +421,9 @@ export default function UltrasoundDashboard({ onBack, initialTab = 'summary', in
           atencionCerrada: 0,
           atencionAbierta: 0,
           urgencia: 0,
+          convenios: 0,
           operativos: 0,
+          compras: 0,
           total: 0
         };
       }
@@ -428,8 +445,13 @@ export default function UltrasoundDashboard({ onBack, initialTab = 'summary', in
         item.urgencia++;
       }
 
-      if (isOperativo(r)) {
+      const modStr = String(r.modalidad_de_atenci_n || '').toLowerCase();
+      if (modStr.includes('convenio')) {
+        item.convenios++;
+      } else if (modStr.includes('operativo') || modStr.includes('ronda') || modStr.includes('terreno') || modStr.includes('campaña')) {
         item.operativos++;
+      } else if (modStr.includes('compra') || modStr.includes('licitaci')) {
+        item.compras++;
       }
     });
 
@@ -453,8 +475,6 @@ export default function UltrasoundDashboard({ onBack, initialTab = 'summary', in
           </button>
           <div>
             <div className="header-badges">
-              <span className="live-status emerald-live"><span className="pulse-dot emerald-dot"></span> REDCap Integrado</span>
-              <span className="api-badge emerald-api">API Araucanía Sur</span>
               <span className="update-badge emerald-update">📅 Carga Semanal: {lastUpdated}</span>
             </div>
             <h1 className="portal-title text-glow-emerald">Producción de Ecografías</h1>
@@ -563,61 +583,81 @@ export default function UltrasoundDashboard({ onBack, initialTab = 'summary', in
 
           <div className="filter-item">
             <label>ORIGEN DEL PACIENTE</label>
-            <select value={selectedProcedencia} onChange={(e) => setSelectedProcedencia(e.target.value)}>
-              <option value="Todas">Todas las procedencias</option>
-              {uniqueDropdowns.procedencias.map(p => (
-                <option key={p} value={p}>{p}</option>
-              ))}
-            </select>
+            <MultiSelectSearch
+              options={uniqueDropdowns.procedencias.map(p => ({ value: p, label: p }))}
+              selectedValues={selectedProcedencia}
+              onChange={setSelectedProcedencia}
+              placeholder="Todas las procedencias"
+              searchPlaceholder="Buscar procedencia..."
+              minWidth="100%"
+            />
           </div>
 
           <div className="filter-item">
             <label>CENTRO DERIVADOR (ESTABLECIMIENTO)</label>
-            <select value={selectedEstablecimiento} onChange={(e) => setSelectedEstablecimiento(e.target.value)}>
-              <option value="Todas">Todos los centros de la red</option>
-              {uniqueDropdowns.establecimientos.map(e => (
-                <option key={e} value={e}>{e}</option>
-              ))}
-            </select>
+            <MultiSelectSearch
+              options={uniqueDropdowns.establecimientos.map(e => ({ value: e, label: e }))}
+              selectedValues={selectedEstablecimiento}
+              onChange={setSelectedEstablecimiento}
+              placeholder="Todos los centros de la red"
+              searchPlaceholder="Buscar centro..."
+              minWidth="100%"
+            />
           </div>
 
           <div className="filter-item">
             <label>GRUPO DE EDAD</label>
-            <select value={selectedRangoEdad} onChange={(e) => setSelectedRangoEdad(e.target.value)}>
-              <option value="Todas">Todos los grupos</option>
-              <option value="Pediátrico (<15)">Pediátrico (Menores de 15)</option>
-              <option value="Adulto (15-64)">Adulto (Entre 15 y 64 años)</option>
-              <option value="Adulto Mayor (>=65)">Adulto Mayor (65 o más años)</option>
-            </select>
+            <MultiSelectSearch
+              options={[
+                { value: 'Pediátrico (<15)', label: 'Pediátrico (Menores de 15)' },
+                { value: 'Adulto (15-64)', label: 'Adulto (Entre 15 y 64 años)' },
+                { value: 'Adulto Mayor (>=65)', label: 'Adulto Mayor (65 o más años)' },
+              ]}
+              selectedValues={selectedRangoEdad}
+              onChange={setSelectedRangoEdad}
+              placeholder="Todos los grupos"
+              searchPlaceholder="Buscar grupo..."
+              minWidth="100%"
+            />
           </div>
 
           <div className="filter-item">
             <label>ESTADO DE ASISTENCIA</label>
-            <select value={selectedEstadoAtencion} onChange={(e) => setSelectedEstadoAtencion(e.target.value)}>
-              <option value="Todas">Todos los estados</option>
-              <option value="Se presentó">Se presentó (Atendido)</option>
-              <option value="No se presentó">No se presentó (NSP)</option>
-            </select>
+            <MultiSelectSearch
+              options={[
+                { value: 'Se presentó', label: 'Se presentó (Atendido)' },
+                { value: 'No se presentó', label: 'No se presentó (NSP)' },
+              ]}
+              selectedValues={selectedEstadoAtencion}
+              onChange={setSelectedEstadoAtencion}
+              placeholder="Todos los estados"
+              searchPlaceholder="Buscar estado..."
+              minWidth="100%"
+            />
           </div>
 
           <div className="filter-item">
             <label>MÉDICO ECOGRAFISTA</label>
-            <select value={selectedFuncionario} onChange={(e) => setSelectedFuncionario(e.target.value)}>
-              <option value="Todas">Todos los profesionales</option>
-              {uniqueDropdowns.funcionarios.map(f => (
-                <option key={f} value={f}>{f}</option>
-              ))}
-            </select>
+            <MultiSelectSearch
+              options={uniqueDropdowns.funcionarios.map(f => ({ value: f, label: f }))}
+              selectedValues={selectedFuncionario}
+              onChange={setSelectedFuncionario}
+              placeholder="Todos los profesionales"
+              searchPlaceholder="Buscar profesional..."
+              minWidth="100%"
+            />
           </div>
 
           <div className="filter-item">
             <label>MODALIDAD DE ATENCIÓN</label>
-            <select value={selectedModalidad} onChange={(e) => setSelectedModalidad(e.target.value)}>
-              <option value="Todas">Todas las modalidades</option>
-              {uniqueDropdowns.modalidades.map(m => (
-                <option key={m} value={m}>{m}</option>
-              ))}
-            </select>
+            <MultiSelectSearch
+              options={uniqueDropdowns.modalidades.map(m => ({ value: m, label: m }))}
+              selectedValues={selectedModalidad}
+              onChange={setSelectedModalidad}
+              placeholder="Todas las modalidades"
+              searchPlaceholder="Buscar modalidad..."
+              minWidth="100%"
+            />
           </div>
 
           <div className="sidebar-stats emerald-stats">
@@ -1055,9 +1095,6 @@ export default function UltrasoundDashboard({ onBack, initialTab = 'summary', in
                           Consolidado de prestaciones realizadas según previsión, procedencia clínica y operativos especiales.
                         </p>
                       </div>
-                      <span className="live-status" style={{ background: 'rgba(16, 185, 129, 0.08)', color: '#059669', fontSize: '0.74rem', fontWeight: 800, padding: '6px 14px', borderRadius: '12px' }}>
-                        🔒 Datos Anónimos Públicos
-                      </span>
                     </div>
                   </div>
 
@@ -1071,14 +1108,16 @@ export default function UltrasoundDashboard({ onBack, initialTab = 'summary', in
                           <th>Atención Cerrada</th>
                           <th>Atención Abierta</th>
                           <th>Urgencia</th>
-                          <th style={{ background: 'rgba(168, 85, 247, 0.04)', color: '#a855f7', fontWeight: 800 }}>Operativos</th>
+                          <th style={{ background: 'rgba(14, 116, 144, 0.05)', color: '#0e7490', fontWeight: 800 }}>Convenios<div style={{ fontSize: '0.62rem', fontWeight: 600, opacity: 0.8 }}>Prod. Intrahospital</div></th>
+                          <th style={{ background: 'rgba(168, 85, 247, 0.05)', color: '#a855f7', fontWeight: 800 }}>Operativo</th>
+                          <th style={{ background: 'rgba(180, 83, 9, 0.05)', color: '#b45309', fontWeight: 800 }}>Compras Realizadas</th>
                           <th style={{ background: 'rgba(16, 185, 129, 0.04)', color: '#10b981', fontWeight: 800 }}>Total Realizado</th>
                         </tr>
                       </thead>
                       <tbody>
                         {remData.length === 0 ? (
                           <tr>
-                            <td colSpan={8} style={{ textAlign: 'center', padding: '50px', color: '#64748b', fontSize: '0.9rem', fontWeight: 600 }}>
+                            <td colSpan={10} style={{ textAlign: 'center', padding: '50px', color: '#64748b', fontSize: '0.9rem', fontWeight: 600 }}>
                               No hay procedimientos realizados registrados para los filtros seleccionados.
                             </td>
                           </tr>
@@ -1093,8 +1132,14 @@ export default function UltrasoundDashboard({ onBack, initialTab = 'summary', in
                               <td className="data-cell">{row.atencionCerrada.toLocaleString()}</td>
                               <td className="data-cell">{row.atencionAbierta.toLocaleString()}</td>
                               <td className="data-cell">{row.urgencia.toLocaleString()}</td>
+                              <td className="data-cell" style={{ fontWeight: 800, color: '#0e7490', background: 'rgba(14, 116, 144, 0.02)' }}>
+                                {row.convenios.toLocaleString()}
+                              </td>
                               <td className="data-cell" style={{ fontWeight: 800, color: '#a855f7', background: 'rgba(168, 85, 247, 0.02)' }}>
                                 {row.operativos.toLocaleString()}
+                              </td>
+                              <td className="data-cell" style={{ fontWeight: 800, color: '#b45309', background: 'rgba(180, 83, 9, 0.02)' }}>
+                                {row.compras.toLocaleString()}
                               </td>
                               <td className="row-total-cell" style={{ fontWeight: 800, background: 'rgba(16, 185, 129, 0.02)' }}>
                                 {row.total.toLocaleString()}
@@ -1122,8 +1167,14 @@ export default function UltrasoundDashboard({ onBack, initialTab = 'summary', in
                             <td className="total-cell" style={{ fontWeight: 800 }}>
                               {remData.reduce((sum, r) => sum + r.urgencia, 0).toLocaleString()}
                             </td>
+                            <td className="total-cell" style={{ fontWeight: 900, color: '#0e7490', background: 'rgba(14, 116, 144, 0.04)' }}>
+                              {remData.reduce((sum, r) => sum + r.convenios, 0).toLocaleString()}
+                            </td>
                             <td className="total-cell" style={{ fontWeight: 900, color: '#a855f7', background: 'rgba(168, 85, 247, 0.04)' }}>
                               {remData.reduce((sum, r) => sum + r.operativos, 0).toLocaleString()}
+                            </td>
+                            <td className="total-cell" style={{ fontWeight: 900, color: '#b45309', background: 'rgba(180, 83, 9, 0.04)' }}>
+                              {remData.reduce((sum, r) => sum + r.compras, 0).toLocaleString()}
                             </td>
                             <td className="grand-total-cell" style={{ fontWeight: 900, color: '#10b981', background: 'rgba(16, 185, 129, 0.05)' }}>
                               {remData.reduce((sum, r) => sum + r.total, 0).toLocaleString()}
