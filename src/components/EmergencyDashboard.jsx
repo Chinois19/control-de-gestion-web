@@ -1,28 +1,21 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { 
   Activity, 
   ArrowLeft, 
-  Download, 
-  Filter, 
   Search, 
   Users, 
   Clock, 
-  AlertTriangle, 
-  CheckCircle, 
-  Calendar, 
+  CheckCircle,  
   BarChart2, 
-  PieChart as PieIcon, 
   TrendingUp, 
-  FileSpreadsheet, 
-  RefreshCw, 
-  Shield, 
-  Layers, 
   UserX, 
-  Stethoscope, 
-  ChevronRight,
   Target,
   Award,
-  AlertCircle
+  AlertCircle,
+  Filter,
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw
 } from 'lucide-react';
 import { 
   ResponsiveContainer, 
@@ -32,9 +25,6 @@ import {
   Bar, 
   LineChart, 
   Line, 
-  PieChart, 
-  Pie, 
-  Cell, 
   XAxis, 
   YAxis, 
   CartesianGrid, 
@@ -43,7 +33,11 @@ import {
   ReferenceLine,
   LabelList
 } from 'recharts';
-import * as XLSX from 'xlsx';
+
+import PanelDias from '../componentesUrgencia/estadisticas-generales/PanelDias';
+import DistribucionProcedencia from '../componentesUrgencia/estadisticas-generales/DistribucionProcedencia';
+import DistribucionSelectorDemanda from '../componentesUrgencia/estadisticas-generales/DistribucionSelectorDemanda';
+import EstadisticasAbandono from '../componentesUrgencia/estadisticas-generales/EstadisticasAbandono';
 
 const COLOR_CATEGORIES = {
   'C1 - Resucitación': '#ef4444',
@@ -53,11 +47,19 @@ const COLOR_CATEGORIES = {
   'C5 - Sin Urgencia': '#10b981'
 };
 
+
 const COLOR_ESPECIALIDADES = {
   'MEDICO ADULTO Y NIÑO': '#2563eb',
   'MEDICO GINECO-OBSTETRA': '#ec4899',
   'MATRON(A)': '#8b5cf6',
   'SIN REGISTRO / NO ESPECIFICADO': '#94a3b8'
+};
+
+const normalizeSexo = (raw) => {
+  const s = (raw || '').trim().toUpperCase();
+  if (s === 'M' || s.startsWith('H') || s.startsWith('MASC')) return 'Masculino';
+  if (s === 'F' || s.startsWith('MUJ') || s.startsWith('FEM')) return 'Femenino';
+  return raw || 'Otro';
 };
 
 export default function EmergencyDashboard({ onBack }) {
@@ -73,7 +75,7 @@ export default function EmergencyDashboard({ onBack }) {
   const [selectedCat, setSelectedCat] = useState('Todas');
   const [selectedPrevision, setSelectedPrevision] = useState('Todas');
   const [selectedSexo, setSelectedSexo] = useState('Todos');
-  const [selectedTipoConsulta, setSelectedTipoConsulta] = useState('Todos');
+  const [selectedTipoConsulta, setSelectedTipoConsulta] = useState('Todas');
   const [searchDiag, setSearchDiag] = useState('');
 
   // Filtros Específicos para TAB 2: ATENCIÓN & TIEMPOS DE ESPERA (META C2)
@@ -84,6 +86,27 @@ export default function EmergencyDashboard({ onBack }) {
   const [atencionTipoEdad, setAtencionTipoEdad] = useState('Todos'); // 'Todos' | 'Adulto' | 'Infantil'
   const [atencionRango, setAtencionRango] = useState('Todos'); // Todos | Menor o igual a 30 minutos | Mayor a 30 Min.
   const [atencionSearchDau, setAtencionSearchDau] = useState('');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  const handleResetFilters = () => {
+    if (activeTab !== 'atencion') {
+      setSelectedYear('Todos');
+      setSelectedMonth('Todos');
+      setSelectedCat('Todas');
+      setSelectedPrevision('Todas');
+      setSelectedSexo('Todos');
+      setSelectedTipoConsulta('Todas');
+      setSearchDiag('');
+    } else {
+      setAtencionYear('Todos');
+      setAtencionMonth('Todos');
+      setAtencionCat('C2');
+      setAtencionEspecialidad('MEDICO ADULTO Y NIÑO');
+      setAtencionTipoEdad('Todos');
+      setAtencionRango('Todos');
+      setAtencionSearchDau('');
+    }
+  };
 
   useEffect(() => {
     fetchAllData();
@@ -142,6 +165,10 @@ export default function EmergencyDashboard({ onBack }) {
   const filteredRecords = useMemo(() => {
     if (!generalData.records) return [];
     return generalData.records.filter(r => {
+      // Incluir registros CERRADO y ABANDONO/FUGA (excluyendo nulos y anulaciones)
+      const estado = (r.estado_atencion || '').trim().toUpperCase();
+      if (estado !== 'CERRADO' && !estado.includes('ABANDONO') && !estado.includes('FUGA')) return false;
+
       if (selectedYear !== 'Todos' && r.year !== parseInt(selectedYear, 10)) return false;
       if (selectedMonth !== 'Todos' && r.month !== parseInt(selectedMonth, 10)) return false;
       
@@ -154,8 +181,8 @@ export default function EmergencyDashboard({ onBack }) {
       }
 
       if (selectedPrevision !== 'Todas' && r.prevision !== selectedPrevision) return false;
-      if (selectedSexo !== 'Todos' && r.sexo !== selectedSexo) return false;
-      if (selectedTipoConsulta !== 'Todos' && r.tipo_consulta !== selectedTipoConsulta) return false;
+      if (selectedSexo !== 'Todos' && normalizeSexo(r.sexo) !== selectedSexo) return false;
+      if (selectedTipoConsulta !== 'Todas' && selectedTipoConsulta !== 'Todos' && r.tipo_consulta !== selectedTipoConsulta) return false;
       if (searchDiag.trim() !== '') {
         const query = searchDiag.toLowerCase();
         const diagGroup = (r.diagnostico_grupo || '').toLowerCase();
@@ -237,13 +264,18 @@ export default function EmergencyDashboard({ onBack }) {
   const piramideEtariaData = useMemo(() => {
     const map = {};
     filteredRecords.forEach(r => {
-      const grp = r.grupo_edad || 'Otro';
+      const grp = (r.grupo_edad || 'Otro')
+        .replace(/A\?os/g, 'Años')
+        .replace(/\bmas\b/g, 'más');
       if (!map[grp]) map[grp] = { grupo: grp, Masculino: 0, Femenino: 0 };
-      if (r.sexo === 'Masculino') map[grp].Masculino += 1;
-      else if (r.sexo === 'Femenino') map[grp].Femenino += 1;
+      const sexoNorm = normalizeSexo(r.sexo);
+      if (sexoNorm === 'Masculino') map[grp].Masculino += 1;
+      else if (sexoNorm === 'Femenino') map[grp].Femenino += 1;
     });
     return Object.keys(map).sort().map(k => map[k]);
   }, [filteredRecords]);
+
+  
 
   // Distribución por Diagnóstico CIE-10 Grupo
   const diagGroupData = useMemo(() => {
@@ -462,69 +494,8 @@ export default function EmergencyDashboard({ onBack }) {
     };
   }, [filteredTiemposRecords, atencionYear]);
 
-  // Exportar a Excel
-  const handleExportExcel = () => {
-    if (activeTab === 'atencion') {
-      const exportData = filteredTiemposRecords.map(r => ({
-        DAU: r.dau,
-        'Año': r.year,
-        'Mes': r.month,
-        'Fecha Admisión': r.fecha_admision,
-        'Fecha Toma Muestra (Triage)': r.fecha_toma_muestra,
-        'Fecha y Hora Inicio Atención': r.fecha_inicio_atencion,
-        'Fecha Cierre Final': r.fecha_cierre_final,
-        'Resultado Protocolo Selector Demanda': r.selector_demanda,
-        'Categorización Cierre': r.categorizacion_urgencia,
-        'Tipo Especialidad': r.tipo_especialidad,
-        'Tiempo Espera (min)': r.tiempo_espera_minutos,
-        'Rango Tiempo Espera': r.rango_espera,
-        'Cumple Meta (≤ 30 min)': r.cumple_meta_30m ? 'SÍ' : 'NO',
-        'Edad': r.edad,
-        'Sexo': r.sexo,
-        'Previsión': r.prevision,
-        'Destino Inmediato': r.destino_inmediato,
-        'Espec Prof 1': r.esp_1,
-        'Espec Prof 2': r.esp_2,
-        'Espec Prof 3': r.esp_3
-      }));
-
-      const ws = XLSX.utils.json_to_sheet(exportData);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Meta_C2_Tiempos_Espera");
-      XLSX.writeFile(wb, `Meta_C2_Tiempos_Espera_Villarrica_${new Date().toISOString().split('T')[0]}.xlsx`);
-      return;
-    }
-
-    const exportData = filteredRecords.map(r => ({
-      ID: r.id,
-      'Fecha Admisión': r.fecha_admision,
-      Año: r.year,
-      Mes: r.month,
-      'Estado Atención': r.estado_atencion,
-      'Categorización': r.categorizacion,
-      'Tipo Consulta': r.tipo_consulta,
-      Procedencia: r.procedencia,
-      'Medio Llegada': r.medio_llegada,
-      Previsión: r.prevision,
-      Beneficiario: r.beneficiario,
-      Sexo: r.sexo,
-      'Edad (Años)': r.edad,
-      'Grupo Edad': r.grupo_edad,
-      'Grupo Diagnóstico CIE-10': r.diagnostico_grupo,
-      'CIE-10 Código': r.cod_cie10 || '',
-      'Diagnóstico Descripción': r.diagnostico_desc || '',
-      'Destino Inmediato': r.destino_inmediato,
-      'Tiempo Espera (min)': r.tiempo_espera_minutos
-    }));
-
-    const ws = XLSX.utils.json_to_sheet(exportData);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Consultas_Urgencia");
-    XLSX.writeFile(wb, `Consultas_Urgencia_Villarrica_${new Date().toISOString().split('T')[0]}.xlsx`);
-  };
-
   return (
-    <div className="emergency-dashboard" style={{ color: '#1e293b' }}>
+    <div className="emergency-dashboard" style={{ color: '#1e293b', width: '100%', maxWidth: '100%' }}>
       {/* Top Bar Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', background: 'rgba(255, 255, 255, 0.85)', backdropFilter: 'blur(16px)', padding: '20px 28px', borderRadius: '20px', boxShadow: '0 10px 30px rgba(0,0,0,0.06)', border: '1px solid rgba(226, 232, 240, 0.8)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
@@ -544,27 +515,11 @@ export default function EmergencyDashboard({ onBack }) {
             </p>
           </div>
         </div>
-
-        <div style={{ display: 'flex', gap: '12px' }}>
-          <button 
-            onClick={fetchAllData} 
-            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 16px', borderRadius: '12px', background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1d4ed8', fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer' }}
-          >
-            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> Actualizar Datos
-          </button>
-          <button 
-            onClick={handleExportExcel} 
-            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 20px', borderRadius: '12px', background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', border: 'none', fontWeight: 700, fontSize: '0.85rem', cursor: 'pointer', boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)' }}
-          >
-            <FileSpreadsheet size={18} /> Exportar Excel
-          </button>
-        </div>
       </div>
 
-      {/* Control Panel: Navigation Tabs & Filters */}
-      <div style={{ background: 'rgba(255, 255, 255, 0.85)', backdropFilter: 'blur(16px)', padding: '20px 28px', borderRadius: '20px', boxShadow: '0 10px 30px rgba(0,0,0,0.06)', border: '1px solid rgba(226, 232, 240, 0.8)', marginBottom: '28px' }}>
-        {/* Navigation Tabs */}
-        <div style={{ display: 'flex', gap: '12px', borderBottom: '2px solid #f1f5f9', paddingBottom: '14px', marginBottom: '20px' }}>
+      {/* Navigation Tabs Bar */}
+      <div style={{ background: 'rgba(255, 255, 255, 0.85)', backdropFilter: 'blur(16px)', padding: '14px 20px', borderRadius: '18px', boxShadow: '0 4px 20px rgba(0,0,0,0.04)', border: '1px solid rgba(226, 232, 240, 0.8)', marginBottom: '24px' }}>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
           {[
             { id: 'general', label: 'Estadísticas Generales', icon: <BarChart2 size={18} /> },
             { id: 'atencion', label: 'Atención & Tiempos de Espera (Meta C2)', icon: <Clock size={18} /> },
@@ -594,201 +549,260 @@ export default function EmergencyDashboard({ onBack }) {
             </button>
           ))}
         </div>
-
-        {/* Dynamic Filters Bar */}
-        {activeTab !== 'atencion' ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '14px' }}>
-            <div>
-              <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Año Admisión</label>
-              <select value={selectedYear} onChange={e => setSelectedYear(e.target.value)} style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}>
-                <option value="Todos">Todos los años</option>
-                <option value="2026">2026</option>
-                <option value="2025">2025</option>
-                <option value="2024">2024</option>
-              </select>
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Mes</label>
-              <select value={selectedMonth} onChange={e => setSelectedMonth(e.target.value)} style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}>
-                <option value="Todos">Todos los meses</option>
-                {['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'].map((m, idx) => (
-                  <option key={idx} value={idx + 1}>{m}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Categorización</label>
-              <select value={selectedCat} onChange={e => setSelectedCat(e.target.value)} style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}>
-                <option value="Todas">Todas las categorías</option>
-                {Object.keys(COLOR_CATEGORIES).map(c => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Previsión</label>
-              <select value={selectedPrevision} onChange={e => setSelectedPrevision(e.target.value)} style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}>
-                <option value="Todas">Todas las previsiones</option>
-                <option value="FONASA - A">FONASA - A</option>
-                <option value="FONASA - B">FONASA - B</option>
-                <option value="FONASA - C">FONASA - C</option>
-                <option value="FONASA - D">FONASA - D</option>
-                <option value="ISAPRE">ISAPRE</option>
-                <option value="PARTICULAR">PARTICULAR</option>
-              </select>
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Sexo</label>
-              <select value={selectedSexo} onChange={e => setSelectedSexo(e.target.value)} style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}>
-                <option value="Todos">Todos</option>
-                <option value="Femenino">Femenino</option>
-                <option value="Masculino">Masculino</option>
-              </select>
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Buscador Diagnóstico</label>
-              <div style={{ position: 'relative' }}>
-                <input 
-                  placeholder="CIE-10 o nombre..." 
-                  value={searchDiag}
-                  onChange={e => setSearchDiag(e.target.value)}
-                  style={{ width: '100%', padding: '9px 12px 9px 32px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}
-                />
-                <Search size={14} color="#94a3b8" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} />
-              </div>
-            </div>
-          </div>
-        ) : (
-          /* FILTROS EXCLUSIVOS DE LA PESTAÑA ATENCIÓN & TIEMPOS DE ESPERA (META C2) */
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '14px', background: '#f8fafc', padding: '16px', borderRadius: '14px', border: '1px solid #e2e8f0' }}>
-            <div>
-              <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#1e40af', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Año Atención</label>
-              <select value={atencionYear} onChange={e => setAtencionYear(e.target.value)} style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}>
-                <option value="Todos">Todos los años</option>
-                <option value="2026">2026</option>
-                <option value="2025">2025</option>
-              </select>
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#1e40af', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Mes</label>
-              <select value={atencionMonth} onChange={e => setAtencionMonth(e.target.value)} style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}>
-                <option value="Todos">Todos los meses</option>
-                {['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'].map((m, idx) => (
-                  <option key={idx} value={idx + 1}>{m}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#1e40af', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Protocolo Selector Demanda</label>
-              <select value={atencionCat} onChange={e => setAtencionCat(e.target.value)} style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '2px solid #3b82f6', fontSize: '0.85rem', fontWeight: 800, color: '#1d4ed8', background: '#eff6ff' }}>
-                <option value="C2">C2 (Emergencia - Meta)</option>
-                <option value="Todas">Todas las categorías</option>
-                <option value="C1">C1 (Resucitación)</option>
-                <option value="C3">C3 (Urgencia)</option>
-                <option value="C4">C4 (Urgencia Menor)</option>
-                <option value="C5">C5 (No Urgente)</option>
-              </select>
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#1e40af', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Tipo Especialidad</label>
-              <select value={atencionEspecialidad} onChange={e => setAtencionEspecialidad(e.target.value)} style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}>
-                <option value="MEDICO ADULTO Y NIÑO">MEDICO ADULTO Y NIÑO (Por Defecto)</option>
-                <option value="Todas">Todas las especialidades (Incluye Matronas/Gineco)</option>
-                <option value="MEDICO GINECO-OBSTETRA">MEDICO GINECO-OBSTETRA</option>
-                <option value="MATRON(A)">MATRON(A)</option>
-              </select>
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#1e40af', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Edad (Adulto / Infantil)</label>
-              <select value={atencionTipoEdad} onChange={e => setAtencionTipoEdad(e.target.value)} style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}>
-                <option value="Todos">Todos (Adultos e Infantiles)</option>
-                <option value="Adulto">Adulto (≥ 15 años)</option>
-                <option value="Infantil">Infantil (&lt; 15 años)</option>
-              </select>
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#1e40af', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Rango de Tiempo de Espera</label>
-              <select value={atencionRango} onChange={e => setAtencionRango(e.target.value)} style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}>
-                <option value="Todos">Todos los rangos</option>
-                <option value="Menor o igual a 30 minutos">1) Menor o igual a 30 minutos (Cumple)</option>
-                <option value="Mayor a 30 Min.">2) Mayor a 30 Min. (Excedido)</option>
-              </select>
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#1e40af', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Buscador DAU</label>
-              <div style={{ position: 'relative' }}>
-                <input 
-                  placeholder="Número DAU..." 
-                  value={atencionSearchDau}
-                  onChange={e => setAtencionSearchDau(e.target.value)}
-                  style={{ width: '100%', padding: '9px 12px 9px 32px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}
-                />
-                <Search size={14} color="#94a3b8" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} />
-              </div>
-            </div>
-          </div>
-        )}
       </div>
 
-      {/* KPI Cards Banner (Para Pestañas 1, 3 y 4) */}
-      {activeTab !== 'atencion' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px', marginBottom: '28px' }}>
-          <div style={{ background: 'white', padding: '22px', borderRadius: '18px', border: '1px solid #e2e8f0', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', display: 'flex', alignItems: 'center', gap: '16px' }}>
-            <div style={{ width: '52px', height: '52px', borderRadius: '14px', background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#2563eb' }}>
-              <Users size={26} />
+      {/* Main Workspace Layout: Vertical Filters Sidebar on Left + Content on Right */}
+      <div style={{ 
+        display: 'grid', 
+        gridTemplateColumns: sidebarCollapsed ? 'auto 1fr' : '280px 1fr', 
+        gap: '24px', 
+        alignItems: 'start',
+        transition: 'grid-template-columns 0.3s ease'
+      }}>
+        {/* Left Vertical Filters Sidebar */}
+        {sidebarCollapsed ? (
+          <button
+            onClick={() => setSidebarCollapsed(false)}
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '16px 10px',
+              borderRadius: '16px',
+              background: 'white',
+              border: '1px solid #cbd5e1',
+              boxShadow: '0 4px 16px rgba(0,0,0,0.06)',
+              cursor: 'pointer',
+              color: '#1e3a8a',
+              fontWeight: 700,
+              fontSize: '0.8rem'
+            }}
+            title="Mostrar panel de filtros"
+          >
+            <Filter size={18} />
+            <span style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', letterSpacing: '1px', margin: '4px 0' }}>FILTROS</span>
+            <ChevronRight size={16} />
+          </button>
+        ) : (
+          <aside style={{
+            background: 'rgba(255, 255, 255, 0.95)',
+            backdropFilter: 'blur(16px)',
+            padding: '20px',
+            borderRadius: '20px',
+            boxShadow: '0 10px 30px rgba(0,0,0,0.06)',
+            border: '1px solid rgba(226, 232, 240, 0.8)',
+            position: 'sticky',
+            top: '20px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '16px'
+          }}>
+            {/* Sidebar Header */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: '12px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#0f172a', fontWeight: 800, fontSize: '0.95rem' }}>
+                <Filter size={18} color="#3b82f6" />
+                <span>Filtros {activeTab === 'atencion' ? 'Meta C2' : ''}</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <button
+                  onClick={handleResetFilters}
+                  title="Restablecer filtros"
+                  style={{
+                    background: '#f1f5f9',
+                    border: 'none',
+                    borderRadius: '8px',
+                    padding: '6px 8px',
+                    cursor: 'pointer',
+                    color: '#64748b',
+                    fontSize: '0.72rem',
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px'
+                  }}
+                >
+                  <RotateCcw size={12} /> Limpiar
+                </button>
+                <button
+                  onClick={() => setSidebarCollapsed(true)}
+                  title="Colapsar panel de filtros"
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    color: '#94a3b8',
+                    padding: '4px',
+                    display: 'flex',
+                    alignItems: 'center'
+                  }}
+                >
+                  <ChevronLeft size={18} />
+                </button>
+              </div>
             </div>
-            <div>
-              <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Demanda Total Admisión</span>
-              <h3 style={{ fontSize: '1.8rem', fontWeight: 800, color: '#0f172a', margin: '2px 0 0 0' }}>{kpis.total.toLocaleString()}</h3>
-              <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 700 }}>Consultas registradas</span>
-            </div>
-          </div>
 
-          <div style={{ background: 'white', padding: '22px', borderRadius: '18px', border: '1px solid #e2e8f0', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', display: 'flex', alignItems: 'center', gap: '16px' }}>
-            <div style={{ width: '52px', height: '52px', borderRadius: '14px', background: '#ecfdf5', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10b981' }}>
-              <CheckCircle size={26} />
-            </div>
-            <div>
-              <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Pacientes Atendidos</span>
-              <h3 style={{ fontSize: '1.8rem', fontWeight: 800, color: '#0f172a', margin: '2px 0 0 0' }}>{kpis.atendidos.toLocaleString()}</h3>
-              <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 700 }}>{((kpis.atendidos / (kpis.total || 1)) * 100).toFixed(1)}% del total</span>
-            </div>
-          </div>
+            {/* Vertical Filters Form */}
+            {activeTab !== 'atencion' ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Año Admisión</label>
+                  <select value={selectedYear} onChange={e => setSelectedYear(e.target.value)} style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}>
+                    <option value="Todos">Todos los años</option>
+                    <option value="2026">2026</option>
+                    <option value="2025">2025</option>
+                    <option value="2024">2024</option>
+                  </select>
+                </div>
 
-          <div style={{ background: 'white', padding: '22px', borderRadius: '18px', border: '1px solid #e2e8f0', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', display: 'flex', alignItems: 'center', gap: '16px' }}>
-            <div style={{ width: '52px', height: '52px', borderRadius: '14px', background: '#fef2f2', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ef4444' }}>
-              <UserX size={26} />
-            </div>
-            <div>
-              <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Total Abandonos (% Tasa)</span>
-              <h3 style={{ fontSize: '1.8rem', fontWeight: 800, color: '#ef4444', margin: '2px 0 0 0' }}>{kpis.abandonos.toLocaleString()} <span style={{ fontSize: '1.1rem', fontWeight: 700 }}>({kpis.tasaAbandono}%)</span></h3>
-              <span style={{ fontSize: '0.75rem', color: '#ef4444', fontWeight: 700 }}>Pacientes sin atención final</span>
-            </div>
-          </div>
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Mes</label>
+                  <select value={selectedMonth} onChange={e => setSelectedMonth(e.target.value)} style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}>
+                    <option value="Todos">Todos los meses</option>
+                    {['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'].map((m, idx) => (
+                      <option key={idx} value={idx + 1}>{m}</option>
+                    ))}
+                  </select>
+                </div>
 
-          <div style={{ background: 'white', padding: '22px', borderRadius: '18px', border: '1px solid #e2e8f0', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', display: 'flex', alignItems: 'center', gap: '16px' }}>
-            <div style={{ width: '52px', height: '52px', borderRadius: '14px', background: '#fffbeb', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f59e0b' }}>
-              <Clock size={26} />
-            </div>
-            <div>
-              <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Tiempo Prom. Espera</span>
-              <h3 style={{ fontSize: '1.8rem', fontWeight: 800, color: '#0f172a', margin: '2px 0 0 0' }}>{kpis.avgWait} <span style={{ fontSize: '1rem', fontWeight: 700 }}>min</span></h3>
-              <span style={{ fontSize: '0.75rem', color: '#f59e0b', fontWeight: 700 }}>~{(kpis.avgWait / 60).toFixed(1)} horas</span>
-            </div>
-          </div>
-        </div>
-      )}
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Categorización</label>
+                  <select value={selectedCat} onChange={e => setSelectedCat(e.target.value)} style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}>
+                    <option value="Todas">Todas las categorías</option>
+                    {Object.keys(COLOR_CATEGORIES).map(c => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Previsión</label>
+                  <select value={selectedPrevision} onChange={e => setSelectedPrevision(e.target.value)} style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}>
+                    <option value="Todas">Todas las previsiones</option>
+                    <option value="FONASA - A">FONASA - A</option>
+                    <option value="FONASA - B">FONASA - B</option>
+                    <option value="FONASA - C">FONASA - C</option>
+                    <option value="FONASA - D">FONASA - D</option>
+                    <option value="ISAPRE">ISAPRE</option>
+                    <option value="PARTICULAR">PARTICULAR</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Sexo</label>
+                  <select value={selectedSexo} onChange={e => setSelectedSexo(e.target.value)} style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}>
+                    <option value="Todos">Todos</option>
+                    <option value="Femenino">Femenino</option>
+                    <option value="Masculino">Masculino</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Tipo de Consulta</label>
+                  <select value={selectedTipoConsulta} onChange={e => setSelectedTipoConsulta(e.target.value)} style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}>
+                    <option value="Todas">Todas las consultas</option>
+                    <option value="ADULTO">ADULTO</option>
+                    <option value="INFANTIL">INFANTIL</option>
+                    <option value="GINECO-OBSTETRICA">GINECO-OBSTETRICA</option>
+                    <option value="ODONTOLOGICA">ODONTOLOGICA</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Buscador Diagnóstico</label>
+                  <div style={{ position: 'relative' }}>
+                    <input 
+                      placeholder="CIE-10 o nombre..." 
+                      value={searchDiag}
+                      onChange={e => setSearchDiag(e.target.value)}
+                      style={{ width: '100%', padding: '9px 12px 9px 32px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}
+                    />
+                    <Search size={14} color="#94a3b8" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              /* FILTROS EXCLUSIVOS DE LA PESTAÑA ATENCIÓN & TIEMPOS DE ESPERA (META C2) */
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', background: '#f8fafc', padding: '14px', borderRadius: '14px', border: '1px solid #e2e8f0' }}>
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#1e40af', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Año Atención</label>
+                  <select value={atencionYear} onChange={e => setAtencionYear(e.target.value)} style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}>
+                    <option value="Todos">Todos los años</option>
+                    <option value="2026">2026</option>
+                    <option value="2025">2025</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#1e40af', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Mes</label>
+                  <select value={atencionMonth} onChange={e => setAtencionMonth(e.target.value)} style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}>
+                    <option value="Todos">Todos los meses</option>
+                    {['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'].map((m, idx) => (
+                      <option key={idx} value={idx + 1}>{m}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#1e40af', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Protocolo Selector Demanda</label>
+                  <select value={atencionCat} onChange={e => setAtencionCat(e.target.value)} style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '2px solid #3b82f6', fontSize: '0.85rem', fontWeight: 800, color: '#1d4ed8', background: '#eff6ff' }}>
+                    <option value="C2">C2 (Emergencia - Meta)</option>
+                    <option value="Todas">Todas las categorías</option>
+                    <option value="C1">C1 (Resucitación)</option>
+                    <option value="C3">C3 (Urgencia)</option>
+                    <option value="C4">C4 (Urgencia Menor)</option>
+                    <option value="C5">C5 (No Urgente)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#1e40af', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Tipo Especialidad</label>
+                  <select value={atencionEspecialidad} onChange={e => setAtencionEspecialidad(e.target.value)} style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}>
+                    <option value="MEDICO ADULTO Y NIÑO">MEDICO ADULTO Y NIÑO (Por Defecto)</option>
+                    <option value="Todas">Todas las especialidades (Incluye Matronas/Gineco)</option>
+                    <option value="MEDICO GINECO-OBSTETRA">MEDICO GINECO-OBSTETRA</option>
+                    <option value="MATRON(A)">MATRON(A)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#1e40af', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Edad (Adulto / Infantil)</label>
+                  <select value={atencionTipoEdad} onChange={e => setAtencionTipoEdad(e.target.value)} style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}>
+                    <option value="Todos">Todos (Adultos e Infantiles)</option>
+                    <option value="Adulto">Adulto (≥ 15 años)</option>
+                    <option value="Infantil">Infantil (&lt; 15 años)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#1e40af', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Rango de Tiempo de Espera</label>
+                  <select value={atencionRango} onChange={e => setAtencionRango(e.target.value)} style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}>
+                    <option value="Todos">Todos los rangos</option>
+                    <option value="Menor o igual a 30 minutos">1) Menor o igual a 30 minutos (Cumple)</option>
+                    <option value="Mayor a 30 Min.">2) Mayor a 30 Min. (Excedido)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: '0.75rem', fontWeight: 800, color: '#1e40af', textTransform: 'uppercase', marginBottom: '4px', display: 'block' }}>Buscador DAU</label>
+                  <div style={{ position: 'relative' }}>
+                    <input 
+                      placeholder="Número DAU..." 
+                      value={atencionSearchDau}
+                      onChange={e => setAtencionSearchDau(e.target.value)}
+                      style={{ width: '100%', padding: '9px 12px 9px 32px', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', fontWeight: 600, color: '#334155', background: 'white' }}
+                    />
+                    <Search size={14} color="#94a3b8" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} />
+                  </div>
+                </div>
+              </div>
+            )}
+          </aside>
+        )}
+
+        {/* Right Main Content Area */}
+        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '28px' }}>
+
 
       {/* Dynamic Tab Contents */}
 
@@ -828,45 +842,186 @@ export default function EmergencyDashboard({ onBack }) {
                 </AreaChart>
               </ResponsiveContainer>
             </div>
+            {/* KPI Cards Integrados al Contenedor del Gráfico */}
+            {activeTab !== 'atencion' && (
+              <div style={{ marginTop: '28px', paddingTop: '22px', borderTop: '1px solid #f1f5f9' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '14px' }}>
+                  
+                  {/* KPI 1: Demanda Total */}
+                  <div style={{
+                    background: 'linear-gradient(135deg, rgba(239, 246, 255, 0.7) 0%, rgba(248, 250, 252, 0.5) 100%)',
+                    padding: '16px 18px',
+                    borderRadius: '16px',
+                    border: '1px solid #dbeafe',
+                    borderLeft: '4px solid #3b82f6',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '14px',
+                    boxShadow: '0 2px 8px rgba(59, 130, 246, 0.04)',
+                    transition: 'all 0.2s ease'
+                  }}>
+                    <div style={{ width: '46px', height: '46px', borderRadius: '12px', background: 'white', border: '1px solid #bfdbfe', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#2563eb', flexShrink: 0, boxShadow: '0 2px 6px rgba(37,99,235,0.08)' }}>
+                      <Users size={22} />
+                    </div>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '2px' }}>
+                        <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#3b82f6', display: 'inline-block' }} />
+                        <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#1e40af', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Demanda Total</span>
+                      </div>
+                      <h4 style={{ fontSize: '1.6rem', fontWeight: 800, color: '#0f172a', margin: '2px 0', lineHeight: 1.1 }}>
+                        {kpis.total.toLocaleString()}
+                      </h4>
+                      <span style={{ fontSize: '0.72rem', color: '#2563eb', fontWeight: 700 }}>Consultas registradas</span>
+                    </div>
+                  </div>
+
+                  {/* KPI 2: Pacientes Atendidos */}
+                  <div style={{
+                    background: 'linear-gradient(135deg, rgba(236, 253, 245, 0.7) 0%, rgba(248, 250, 252, 0.5) 100%)',
+                    padding: '16px 18px',
+                    borderRadius: '16px',
+                    border: '1px solid #bbf7d0',
+                    borderLeft: '4px solid #10b981',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '14px',
+                    boxShadow: '0 2px 8px rgba(16, 185, 129, 0.04)',
+                    transition: 'all 0.2s ease'
+                  }}>
+                    <div style={{ width: '46px', height: '46px', borderRadius: '12px', background: 'white', border: '1px solid #a7f3d0', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#059669', flexShrink: 0, boxShadow: '0 2px 6px rgba(16,185,129,0.08)' }}>
+                      <CheckCircle size={22} />
+                    </div>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '2px' }}>
+                        <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#10b981', display: 'inline-block' }} />
+                        <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#065f46', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Atendidos</span>
+                      </div>
+                      <h4 style={{ fontSize: '1.6rem', fontWeight: 800, color: '#0f172a', margin: '2px 0', lineHeight: 1.1 }}>
+                        {kpis.atendidos.toLocaleString()}
+                      </h4>
+                      <span style={{ fontSize: '0.72rem', color: '#059669', fontWeight: 700 }}>
+                        {((kpis.atendidos / (kpis.total || 1)) * 100).toFixed(1)}% del total
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* KPI 3: Abandonos */}
+                  <div style={{
+                    background: 'linear-gradient(135deg, rgba(254, 242, 242, 0.7) 0%, rgba(248, 250, 252, 0.5) 100%)',
+                    padding: '16px 18px',
+                    borderRadius: '16px',
+                    border: '1px solid #fecaca',
+                    borderLeft: '4px solid #ef4444',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '14px',
+                    boxShadow: '0 2px 8px rgba(239, 68, 68, 0.04)',
+                    transition: 'all 0.2s ease'
+                  }}>
+                    <div style={{ width: '46px', height: '46px', borderRadius: '12px', background: 'white', border: '1px solid #fca5a5', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#dc2626', flexShrink: 0, boxShadow: '0 2px 6px rgba(239,68,68,0.08)' }}>
+                      <UserX size={22} />
+                    </div>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '2px' }}>
+                        <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#ef4444', display: 'inline-block' }} />
+                        <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#991b1b', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Abandonos</span>
+                      </div>
+                      <h4 style={{ fontSize: '1.6rem', fontWeight: 800, color: '#ef4444', margin: '2px 0', lineHeight: 1.1 }}>
+                        {kpis.abandonos.toLocaleString()}{' '}
+                        <span style={{ fontSize: '0.92rem', fontWeight: 800, color: '#dc2626' }}>({kpis.tasaAbandono}%)</span>
+                      </h4>
+                      <span style={{ fontSize: '0.72rem', color: '#ef4444', fontWeight: 700 }}>Sin atención médica</span>
+                    </div>
+                  </div>
+
+                  {/* KPI 4: Tiempo Promedio de Espera */}
+                  <div style={{
+                    background: 'linear-gradient(135deg, rgba(255, 251, 235, 0.7) 0%, rgba(248, 250, 252, 0.5) 100%)',
+                    padding: '16px 18px',
+                    borderRadius: '16px',
+                    border: '1px solid #fde68a',
+                    borderLeft: '4px solid #f59e0b',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '14px',
+                    boxShadow: '0 2px 8px rgba(245, 158, 11, 0.04)',
+                    transition: 'all 0.2s ease'
+                  }}>
+                    <div style={{ width: '46px', height: '46px', borderRadius: '12px', background: 'white', border: '1px solid #fcd34d', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#d97706', flexShrink: 0, boxShadow: '0 2px 6px rgba(245,158,11,0.08)' }}>
+                      <Clock size={22} />
+                    </div>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '2px' }}>
+                        <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#f59e0b', display: 'inline-block' }} />
+                        <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#92400e', textTransform: 'uppercase', letterSpacing: '0.4px' }}>Espera Promedio</span>
+                      </div>
+                      <h4 style={{ fontSize: '1.6rem', fontWeight: 800, color: '#0f172a', margin: '2px 0', lineHeight: 1.1 }}>
+                        {kpis.avgWait} <span style={{ fontSize: '0.92rem', fontWeight: 700, color: '#64748b' }}>min</span>
+                      </h4>
+                      <span style={{ fontSize: '0.72rem', color: '#d97706', fontWeight: 700 }}>~{(kpis.avgWait / 60).toFixed(1)} horas</span>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            )}
+          </div>
+          {/* Panel de Distribución por Día de la Semana y Horario (Heatmap) */}
+          <PanelDias 
+            records={tiemposData.records}
+            loading={loading}
+            selectedYear={selectedYear}
+            selectedMonth={selectedMonth}
+            selectedTipoConsulta={selectedTipoConsulta}
+          />
+      
+
+          {/* Distribución según Procedencia del Paciente (Donut + Selector + Matriz de Contingencia) */}
+          <DistribucionProcedencia 
+            records={filteredRecords}
+            year={selectedYear}
+            month={selectedMonth}
+          />
+
+          {/* Distribución según Categorización Inicial / Selector de Demanda (Donut + Selector + Matriz de Contingencia) */}
+          <DistribucionSelectorDemanda
+            records={tiemposData.records && tiemposData.records.length > 0 ? tiemposData.records : filteredRecords}
+            year={selectedYear}
+            month={selectedMonth}
+            tipoConsulta={selectedTipoConsulta}
+            prevision={selectedPrevision}
+            sexo={selectedSexo}
+          />
+
+          {/* Estadísticas de Abandono según Periodo (Tabla pivote + Gráfico de Línea %) */}
+          <EstadisticasAbandono
+            records={filteredRecords}
+            year={selectedYear}
+          />
+
+          {/* Pirámide Etaria y Sexo */}
+          <div style={{ background: 'white', padding: '24px', borderRadius: '20px', border: '1px solid #e2e8f0', boxShadow: '0 6px 24px rgba(0,0,0,0.03)' }}>
+            <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', marginBottom: '6px' }}>Pirámide Etaria y Sexo</h3>
+            <p style={{ fontSize: '0.8rem', color: '#64748b', marginBottom: '20px' }}>Distribución de pacientes por tramo de edad y género</p>
+            <div style={{ width: '100%', height: 280 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={piramideEtariaData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="grupo" fontSize={11} />
+                  <YAxis fontSize={11} />
+                  <Tooltip />
+                  <Legend />
+                  <Bar dataKey="Masculino" fill="#3b82f6" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="Femenino" fill="#ec4899" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '28px' }}>
-            <div style={{ background: 'white', padding: '24px', borderRadius: '20px', border: '1px solid #e2e8f0', boxShadow: '0 6px 24px rgba(0,0,0,0.03)' }}>
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', marginBottom: '6px' }}>Distribución por Procedencia</h3>
-              <p style={{ fontSize: '0.8rem', color: '#64748b', marginBottom: '20px' }}>Lugar de derivación o llegada del usuario</p>
-              <div style={{ width: '100%', height: 280 }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={procedenciaData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={90} label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}>
-                      {procedenciaData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6'][index % 5]} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            <div style={{ background: 'white', padding: '24px', borderRadius: '20px', border: '1px solid #e2e8f0', boxShadow: '0 6px 24px rgba(0,0,0,0.03)' }}>
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', marginBottom: '6px' }}>Pirámide Etaria y Sexo</h3>
-              <p style={{ fontSize: '0.8rem', color: '#64748b', marginBottom: '20px' }}>Distribución de pacientes por tramo de edad y género</p>
-              <div style={{ width: '100%', height: 280 }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={piramideEtariaData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="grupo" fontSize={11} />
-                    <YAxis fontSize={11} />
-                    <Tooltip />
-                    <Legend />
-                    <Bar dataKey="Masculino" fill="#3b82f6" radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="Femenino" fill="#ec4899" radius={[6, 6, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </div>
+          
+          
         </div>
+        
       )}
 
       {/* ========================================================================= */}
@@ -1283,6 +1438,8 @@ export default function EmergencyDashboard({ onBack }) {
           </div>
         </div>
       )}
+        </div>
+      </div>
     </div>
   );
 }
