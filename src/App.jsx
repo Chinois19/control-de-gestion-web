@@ -3,26 +3,19 @@ import {
   Search, 
   Menu, 
   X, 
-  Target, 
   Activity, 
   FileText, 
-  PieChart, 
   Calendar,
-  ArrowRight,
   TrendingUp,
-  MapPin,
-  Bell,
   ArrowUpRight,
   ChevronDown,
   ChevronRight,
-  Settings,
   User,
   LogOut,
   Shield,
   LayoutDashboard,
   ClipboardList,
   Stethoscope,
-  Scissors,
   Building2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -1328,7 +1321,15 @@ function App() {
               </div>
             </motion.div>
           ) : (
-            <div key="detail" style={{ paddingTop: '100px', maxWidth: '1400px', margin: '0 auto', padding: '100px 40px' }}>
+            <div
+              key="detail"
+              style={{
+                maxWidth: activeView === 'urgencia' ? '100%' : '1400px',
+                width: '100%',
+                margin: '0 auto',
+                padding: activeView === 'urgencia' ? '100px 20px 40px 20px' : '100px 40px'
+              }}
+            >
               <ViewErrorBoundary>
               {activeView === 'produccion_general' && (
                 <ProductionPortal 
