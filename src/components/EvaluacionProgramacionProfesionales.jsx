@@ -150,8 +150,30 @@ function getProgCanonKey(prof, act) {
 function getProgSourceType(prof, act) {
   const tmRedcap = getTmRedcapInfo(prof, act);
   if (tmRedcap) return tmRedcap.sourceType;
+  if (
+    prof === 'Kinesiólogo(a)' &&
+    act &&
+    ['29', '31', '15'].includes(String(act.id ?? '').trim()) &&
+    (act.proceso === 'Hospitalizado' || act.proceso === 'Urgencia')
+  ) {
+    return 'RCE_REDCAP_REHAB';
+  }
   return 'RCE';
 }
+
+// Actividades checkbox del proyecto REDCap Rehabilitación / Kinesiólogos (Proyecto 81 - redcap.araucaniasur.cl)
+const REHAB_REDCAP_ACTIVIDADES = [
+  { field: 'actividades_que_requieren___1',  label: 'Evaluación Kinesiológica Integral', target: 'EVAL' },
+  { field: 'actividades_que_requieren___2',  label: 'Educación',                         target: 'EDUC' },
+  { field: 'actividades_que_requieren___3',  label: 'Apoyo Extra',                       target: 'SESION' },
+  { field: 'actividades_que_requieren___4',  label: 'Kinesioterapia Respiratoria',       target: 'SESION' },
+  { field: 'actividades_que_requieren___5',  label: 'Kinesioterapia Otra Motora',        target: 'SESION' },
+  { field: 'actividades_que_requieren___6',  label: 'Toma de Exámenes',                  target: 'SESION' },
+  { field: 'actividades_que_requieren___7',  label: 'Broncodilatación Continua',         target: 'SESION' },
+  { field: 'actividades_que_requieren___8',  label: 'Reanimación Cardiopulmonar',        target: 'SESION' },
+  { field: 'actividades_que_requieren___9',  label: 'Broncodilatación Abreviada',        target: 'SESION' },
+  { field: 'actividades_que_requieren___10', label: 'Manejo de Traqueostomía',           target: 'SESION' },
+];
 
 // Normalización de procedencia REDCap -> { code: 'URG'|'CERRADA'|'ABIERTA', label }
 function mapRedcapProcedencia(rawProc) {
@@ -555,9 +577,10 @@ const ESTADO_META = {
 };
 
 const SOURCE_BADGE_META = {
-  REDCAP_RX:  { label: 'Evaluable en REDCap Radiografías', color: '#0369a1', bg: '#e0f2fe', border: '#7dd3fc' },
-  REDCAP_TAC: { label: 'Evaluable en REDCap TAC', color: '#0f766e', bg: '#ccfbf1', border: '#5eead4' },
-  REDCAP_MG:  { label: 'Evaluable en REDCap Mamografías', color: '#be185d', bg: '#fce7f3', border: '#f9a8d4' },
+  REDCAP_RX:        { label: 'Evaluable en REDCap Radiografías', color: '#0369a1', bg: '#e0f2fe', border: '#7dd3fc' },
+  REDCAP_TAC:       { label: 'Evaluable en REDCap TAC', color: '#0f766e', bg: '#ccfbf1', border: '#5eead4' },
+  REDCAP_MG:        { label: 'Evaluable en REDCap Mamografías', color: '#be185d', bg: '#fce7f3', border: '#f9a8d4' },
+  RCE_REDCAP_REHAB: { label: 'Evaluable en RCE + REDCap Rehab.', color: '#047857', bg: '#d1fae5', border: '#6ee7b7' },
 };
 
 function getActBadgeMeta(a) {
@@ -644,6 +667,7 @@ export default function EvaluacionProgramacionProfesionales({
   const [rxData, setRxData] = useState(null);
   const [tacData, setTacData] = useState(null);
   const [mgData, setMgData] = useState(null);
+  const [rehabData, setRehabData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -657,24 +681,26 @@ export default function EvaluacionProgramacionProfesionales({
   const [focusedGrp, setFocusedGrp] = useState(null);
   const [focusedProf, setFocusedProf] = useState(null);
 
-  // Carga en paralelo del caché RCE Profesionales y REDCap Imagenología (RX, TAC, Mamografías)
+  // Carga en paralelo del caché RCE Profesionales, REDCap Imagenología (RX, TAC, MG) y REDCap Rehabilitación (Kinesiólogos)
   useEffect(() => {
     let mounted = true;
     async function load() {
       setLoading(true);
       setError(null);
       try {
-        const [rce, rx, tac, mg] = await Promise.all([
+        const [rce, rx, tac, mg, rehab] = await Promise.all([
           fetchGzOrJson('data/profesionales_aps_cached.json.gz', 'data/profesionales_aps_cached.json'),
           fetchGzOrJson('data/radiology_cached.json.gz', 'data/radiology_cached.json').catch(() => null),
           fetchGzOrJson('data/tac_cached.json.gz', 'data/tac_cached.json').catch(() => null),
           fetchGzOrJson('data/mammography_cached.json.gz', 'data/mammography_cached.json').catch(() => null),
+          fetchGzOrJson('data/rehabilitacion_kinesiologos_cached.json.gz', 'data/rehabilitacion_kinesiologos_cached.json').catch(() => null),
         ]);
         if (mounted) {
           setRupData(rce);
           setRxData(rx);
           setTacData(tac);
           setMgData(mg);
+          setRehabData(rehab);
         }
       } catch (e) {
         if (mounted) setError(e.message);
@@ -875,6 +901,67 @@ export default function EvaluacionProgramacionProfesionales({
     return { items, maxDate, totalEjecExams, comprasExcluidas, otrosFuncionariosRx, unprogrammedTmExams };
   }, [programacionProfesionales, rxData, tacData, mgData, periodo, includeComprasServicio]);
 
+  // Procesamiento REDCap Rehabilitación 2026 (Proyecto 81 - Kinesiólogos Urgencia y Atención Cerrada)
+  const redcapRehab2026 = useMemo(() => {
+    const kineGrp = programacionProfesionales.find(g => g.nombre === 'Kinesiólogo(a)');
+    const matchKine = buildTmNameMatcher(kineGrp?.profesionales || []);
+    const items = []; // { pKey, target, tipo, grupo, sub, count }
+    let maxDate = '';
+    let matchedAtenciones = 0;
+    let totalActividades = 0;
+    let unmatchedAtenciones = 0;
+
+    const recs = Array.isArray(rehabData) ? rehabData : (rehabData?.records || []);
+    for (const r of recs) {
+      const rawF = String(r.fecha_de_atenci_n || '').trim();
+      const f = rawF.substring(0, 10);
+      if (!f.startsWith('2026-')) continue;
+      const mes = parseInt(f.substring(5, 7), 10);
+      if (periodo === 's1' && mes > 6) continue;
+      if (periodo === 's2' && mes < 7) continue;
+      if (f > maxDate) maxDate = f;
+
+      const pKey = matchKine(r.profesional_que_atiende);
+      if (!pKey) {
+        unmatchedAtenciones += 1;
+        continue;
+      }
+
+      matchedAtenciones += 1;
+      const catLabel = String(r.categorizacion || '').trim() || 'Sin categorización';
+      let checkedAny = false;
+      for (const actDef of REHAB_REDCAP_ACTIVIDADES) {
+        const val = String(r[actDef.field] || '').trim();
+        if (val === 'Seleccionados' || val === 'Checked' || val === '1') {
+          checkedAny = true;
+          totalActividades += 1;
+          items.push({
+            pKey,
+            target: actDef.target,
+            tipo: 'REDCap Rehabilitación (Urgencia / Cerrada)',
+            grupo: catLabel,
+            sub: actDef.label,
+            count: 1,
+          });
+        }
+      }
+      // Respaldo si algún registro vino sin casilla marcada
+      if (!checkedAny) {
+        totalActividades += 1;
+        items.push({
+          pKey,
+          target: 'SESION',
+          tipo: 'REDCap Rehabilitación (Urgencia / Cerrada)',
+          grupo: catLabel,
+          sub: 'Atención Kinesiológica (REDCap)',
+          count: 1,
+        });
+      }
+    }
+
+    return { items, maxDate, matchedAtenciones, totalActividades, unmatchedAtenciones };
+  }, [programacionProfesionales, rehabData, periodo]);
+
   // Factor de meta devengada según fecha máxima de atención RUP APS 2026
   const factorDevengado = useMemo(() => {
     if (modoMeta === 'completa') return 1;
@@ -1067,6 +1154,49 @@ export default function EvaluacionProgramacionProfesionales({
       else if (item.isNsp) entry.nsp += item.count;
     }
 
+    // 2c. Indexar producción REDCap Rehabilitación 2026 (Proyecto 81) sumada a Kinesiólogo(a)
+    const KINE_GRP = 'Kinesiólogo(a)';
+    for (const item of redcapRehab2026.items) {
+      const pk = `${KINE_GRP}||${item.pKey}`;
+      const pProgSet = profProgKeySets.get(pk);
+      let targetKey = 'ACT_31';
+      let equivLabel = '[#31] Sesiones de Rehabilitación PRESENCIAL (REDCap Rehab.)';
+      if (item.target === 'EVAL') {
+        targetKey = 'ACT_29';
+        equivLabel = '[#29] Evaluación inicial PRESENCIAL (REDCap Rehab.)';
+      } else if (item.target === 'EDUC') {
+        if (pProgSet && pProgSet.has('ACT_15')) {
+          targetKey = 'ACT_15';
+          equivLabel = '[#15] Educación Individual (REDCap Rehab.)';
+        } else {
+          targetKey = 'ACT_31';
+          equivLabel = '[#31] Sesiones de Rehabilitación PRESENCIAL (Educación REDCap Rehab.)';
+        }
+      }
+
+      addKeyStat(KINE_GRP, item.pKey, targetKey, true, false, false);
+
+      if (!profRealMap.has(pk)) profRealMap.set(pk, new Map());
+      const rMap = profRealMap.get(pk);
+      const exactLabel = `${item.tipo} | ${item.grupo} | ${item.sub}`;
+      if (!rMap.has(exactLabel)) {
+        rMap.set(exactLabel, {
+          tipo: item.tipo,
+          grupo: item.grupo,
+          sub: item.sub,
+          policlinicos: new Set(['REDCap Rehabilitación (Proy. 81)']),
+          ejec: 0,
+          nsp: 0,
+          asig: 0,
+          targetKey,
+          equivLabel,
+          isMedComp: false,
+          isAdminEgreso: false,
+        });
+      }
+      rMap.get(exactLabel).ejec += item.count;
+    }
+
     // 3. Evaluar cada Profesión -> Profesional -> Actividades
     const getMetaBase = (a) => {
       if (periodo === 's1') return a.prod1Sem || 0;
@@ -1171,8 +1301,12 @@ export default function EvaluacionProgramacionProfesionales({
             const horas = items.reduce((s, x) => s + (x.horas || 0), 0);
             const grpDisp = GROUP_DISPLAY[ck];
             const first = items[0];
+            const mergedSourceType = items.some(x => x.sourceType === 'RCE_REDCAP_REHAB')
+              ? 'RCE_REDCAP_REHAB'
+              : first.sourceType;
             actsEval.push({
               ...first,
+              sourceType: mergedSourceType,
               id: items.map(x => x.id).filter((v, i, arr) => arr.indexOf(v) === i).join('/'),
               actividad: grpDisp ? grpDisp.actividad : `${first.actividad} (Resumen)`,
               glosa: grpDisp
@@ -1293,6 +1427,7 @@ export default function EvaluacionProgramacionProfesionales({
     programacionProfesionales,
     rup2026.records,
     redcapImg2026.items,
+    redcapRehab2026.items,
     searchGrp,
     searchProf,
     filterProceso,
@@ -1349,9 +1484,17 @@ export default function EvaluacionProgramacionProfesionales({
                   REDCap Imagenología (RX/TAC/MG) al {redcapImg2026.maxDate} · {fmt(redcapImg2026.totalEjecExams)} exámenes TM
                 </span>
               )}
+              {redcapRehab2026.maxDate && (
+                <span style={{
+                  fontSize: '0.74rem', fontWeight: 700, padding: '3px 10px', borderRadius: '999px',
+                  background: '#d1fae5', color: '#047857', border: '1px solid #6ee7b7'
+                }} title={`Kinesiólogos Urgencia y Atención Cerrada (REDCap Proyecto 81): ${fmt(redcapRehab2026.matchedAtenciones)} atenciones emparejadas (${fmt(redcapRehab2026.totalActividades)} actividades) + ${fmt(redcapRehab2026.unmatchedAtenciones)} atenciones de profesionales fuera de la planilla 2026.`}>
+                  REDCap Rehabilitación (Kinesiólogos) al {redcapRehab2026.maxDate} · {fmt(redcapRehab2026.totalActividades)} actividades ({fmt(redcapRehab2026.matchedAtenciones)} at.)
+                </span>
+              )}
             </div>
             <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '4px' }}>
-              <strong>1° Sem:</strong> Reprogramación marzo 2026 · <strong>2° Sem:</strong> Reprogramación junio 2026 · <strong>Cruce:</strong> por RUN en RCE Profesionales y por similitud de nombre + procedencia en REDCap Imagenología TM
+              <strong>1° Sem:</strong> Reprogramación marzo 2026 · <strong>2° Sem:</strong> Reprogramación junio 2026 · <strong>Cruce:</strong> por RUN en RCE Profesionales y por similitud de nombre en REDCap Imagenología TM y REDCap Rehabilitación Kinesiólogos
             </div>
           </div>
 

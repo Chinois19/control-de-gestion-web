@@ -20,9 +20,9 @@ import {
   computeSigcomConvergenceStats,
 } from '../data/ficha121121Convergencia';
 
-const STORAGE_KEY_AUDIT = 'cg_villarrica_ficha121121_audit_v1';
-const STORAGE_KEY_HOSP = 'cg_villarrica_ficha121121_hosp_v1';
-const STORAGE_KEY_SIM = 'cg_villarrica_ficha121121_sim_v1';
+const STORAGE_KEY_AUDIT = 'cg_villarrica_ficha121121_audit_v2';
+const STORAGE_KEY_HOSP = 'cg_villarrica_ficha121121_hosp_v2';
+const STORAGE_KEY_SIM = 'cg_villarrica_ficha121121_sim_v2';
 
 const fmtInt = (v) => new Intl.NumberFormat('es-CL', { maximumFractionDigits: 0 }).format(Math.round(v || 0));
 const fmtDec = (v, d = 1) => new Intl.NumberFormat('es-CL', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v || 0);
@@ -566,7 +566,27 @@ export default function SigcomConvergencia2027({ activeSubTab, sigcomJson, onSwi
         </div>
 
         {/* 5 Hero KPI Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '14px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px' }}>
+          {/* KPI 0: Atención Cerrada + CMA (Caja GRD) */}
+          {(() => {
+            const ceL = simResult.lineas[0];
+            const cePos = ceL.brecha >= 0;
+            return (
+              <div style={{ ...cardStyle, padding: '16px 18px', borderTop: `4px solid ${cePos ? '#10b981' : '#ef4444'}`, background: cePos ? '#f0fdf4' : 'white' }}>
+                <div style={{ fontSize: '0.73rem', fontWeight: 800, color: cePos ? '#065f46' : '#64748b', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                  {cePos ? 'Superávit Cerrada y CMA' : 'Brecha Cerrada y CMA'}
+                </div>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', margin: '6px 0' }}>
+                  <span style={{ fontSize: '1.75rem', fontWeight: 900, color: cePos ? '#059669' : '#dc2626', letterSpacing: '-0.8px' }}>
+                    {fmtMMSigned(ceL.brecha)}
+                  </span>
+                </div>
+                <div style={{ fontSize: '0.74rem', color: '#334155' }}>
+                  Índice línea: <strong>{fmtPct(ceL.indice, 1)}</strong> · 125 camas · 5 Pab. Elect. + 1 Urg. 24/7
+                </div>
+              </div>
+            );
+          })()}
           {/* KPI 1: Índice de Convergencia */}
           <div style={{ ...cardStyle, padding: '16px 18px', borderTop: `4px solid ${idxPct >= 90 ? '#10b981' : idxPct >= 85 ? '#0ea5e9' : '#f59e0b'}` }}>
             <div style={{ fontSize: '0.73rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
@@ -706,10 +726,10 @@ export default function SigcomConvergencia2027({ activeSubTab, sigcomJson, onSwi
                     </span>
                   </div>
                 </div>
-                <input type="range" min={2800} max={5500} step={25} value={simParams.cma} onChange={e => updateSimParam('cma', Number(e.target.value))} style={{ width: '100%', accentColor: '#10b981' }} />
+                <input type="range" min={2800} max={6000} step={25} value={simParams.cma} onChange={e => updateSimParam('cma', Number(e.target.value))} style={{ width: '100%', accentColor: '#10b981' }} />
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: '#64748b' }}>
                   <span>2025 GRD: 2.863</span>
-                  <span>2026 Pabellón: 4.541 (GRD 3.832)</span>
+                  <span>Oficial Hosp. 2027: <strong>5.145 (+79,7%)</strong></span>
                   <span>Meta DIGERA: 4.132</span>
                 </div>
               </div>
@@ -988,7 +1008,7 @@ export default function SigcomConvergencia2027({ activeSubTab, sigcomJson, onSwi
       { ind: 'Consultas médicas de especialidad', base25: '57.291 (REM 55.533)', real25: '64.570 SIGCOM · 67.571 RCE N+C+A', ritmo26: '66.371 SIGCOM · ~78.100 RCE N+C+A', metaDigera: '83.063 (+45%)', propuesta: `${fmtInt(simParams.consultasMed)}`, nota: 'Meta +45% solo aporta $578 MM netos; conciliar primero brecha RCE vs REM A07.' },
       { ind: 'Consultas otros profesionales', base25: '24.841', real25: '43.392 SIGCOM · 31.832 RCE cons.', ritmo26: '47.917 SIGCOM · ~39.900 RCE cons.', metaDigera: 'Sin meta panel', propuesta: '47.900 (SIGCOM)', nota: 'Ficha subregistra 43% y arancel MLE grupo 26 paga solo $4.240/atención.' },
       { ind: 'Atenciones de urgencia', base25: '42.107 (XA: 46.953)', real25: '46.953 SIGCOM · 46.944 DAU cerr.', ritmo26: '44.912 SIGCOM · ~44.500 DAU cerr.', metaDigera: 'Sin meta panel', propuesta: '45.000 – 46.953', nota: 'Reclamar omisión de 4.846 atenciones entre bloque XA y componente D.' },
-      { ind: 'Quirófanos habilitados (Meta 2028)', base25: '5 (XA: 6)', real25: '6 infraestructura', ritmo26: '6 (confirmar elect./urg./CRR)', metaDigera: '35–60 h/sem/pab', propuesta: '6 pabellones', nota: 'Aclarar resolución antes de fijar compromiso de horas semanales 2028.' },
+      { ind: 'Quirófanos habilitados (Meta 2028)', base25: '5 (XA: 6)', real25: '6 infraestructura', ritmo26: '5 Pab. Electivos + 1 Urg. 24/7', metaDigera: '35–60 h/sem/pab', propuesta: '6 (5 Elect. + 1 Urg. 24/7)', nota: 'Capacidad oficial del hospital: 125 camas y 6 pabellones (5 electivos + 1 urgencia 24/7).' },
     ];
 
     return (

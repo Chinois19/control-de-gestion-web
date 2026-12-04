@@ -64,7 +64,7 @@ function filterRecordsForYears(records, name) {
   return filtered;
 }
 
-async function fetchAndCache(name, token, cacheFileName) {
+async function fetchAndCache(name, token, cacheFileName, apiUrl = 'https://redcap.ssasur.cl/api/', sanitizeFn = null) {
   try {
     console.log(`Fetching live records from REDCap for ${name}...`);
     const formData = new URLSearchParams();
@@ -75,7 +75,7 @@ async function fetchAndCache(name, token, cacheFileName) {
     formData.append('rawOrLabel', 'label');
     formData.append('returnFormat', 'json');
 
-    const res = await fetch('https://redcap.ssasur.cl/api/', {
+    const res = await fetch(apiUrl, {
       method: 'POST',
       body: formData,
       headers: {
@@ -91,7 +91,10 @@ async function fetchAndCache(name, token, cacheFileName) {
     console.log(`[${name}] Successfully fetched ${rawRecords.length} records.`);
 
     // Filter only 2025-2026 records to optimize size
-    const records = filterRecordsForYears(rawRecords, name);
+    let records = filterRecordsForYears(rawRecords, name);
+    if (typeof sanitizeFn === 'function') {
+      records = records.map(sanitizeFn);
+    }
 
     // Enrich Tabla Quirurgica with Fonasa validation
     if (name === 'Tabla Quirurgica') {
@@ -419,6 +422,26 @@ async function run() {
     "admin",
     "Controldegestion2025",
     "pabellon_tabla_cached.json"
+  );
+
+  // 11. Fetch Rehabilitación / Kinesiólogos Urgencia y Atención Cerrada (REDCap Araucanía Sur Proyecto 81)
+  const REHAB_KEEP = [
+    'record_id', 'redcap_event_name', 'redcap_repeat_instrument', 'redcap_repeat_instance',
+    'fecha_de_atenci_n', 'edad_en_a_os', 'bdup_sexo', 'bdup_prevision', 'bdup_comunanombre',
+    'categorizacion', 'apoyo_ventilatorio_si_o_no', 'apoyo_ventilatorio',
+    'actividades_que_requieren___1', 'actividades_que_requieren___2', 'actividades_que_requieren___3',
+    'actividades_que_requieren___4', 'actividades_que_requieren___5', 'actividades_que_requieren___6',
+    'actividades_que_requieren___7', 'actividades_que_requieren___8', 'actividades_que_requieren___9',
+    'actividades_que_requieren___10', 'traslado',
+    'destino_del_traslado___1', 'destino_del_traslado___2', 'destino_del_traslado___3', 'destino_del_traslado___4',
+    'profesional_que_atiende', 'registro_de_actividades_kinesilogos_de_urgencia_ho_complete'
+  ];
+  await fetchAndCache(
+    "Rehabilitacion Kinesiologos",
+    "4ACF02F92B19CEF4583E7562A26C3D09",
+    "rehabilitacion_kinesiologos_cached.json",
+    "https://redcap.araucaniasur.cl/api/",
+    (r) => Object.fromEntries(REHAB_KEEP.map(k => [k, r[k] ?? '']))
   );
 
   console.log("REDCap & PythonAnywhere Cache synchronization complete.");
