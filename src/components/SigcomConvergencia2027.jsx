@@ -307,15 +307,6 @@ export default function SigcomConvergencia2027({ activeSubTab, sigcomJson, onSwi
             Carga única de <strong>EQUIPOS MENORES ($1.834 MM)</strong> cayó dentro de la ventana DIGERA (Ene 25–May 26), distorsionando el St.22 Materiales Clínicos ($875 M$/UPH vs mediana G3 $700 M$/UPH).
           </div>
         </div>
-
-        <div style={{ ...cardStyle, padding: '14px 16px', borderLeft: '4px solid #059669', background: '#f0fdf4' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '7px', color: '#047857', fontWeight: 800, fontSize: '0.82rem', marginBottom: '4px' }}>
-            <CheckCircle2 size={16} /> Brecha Registro CMA (Ya superamos 2027)
-          </div>
-          <div style={{ fontSize: '0.8rem', color: '#334155', lineHeight: 1.45 }}>
-            Pabellón 2026 ya registra <strong>4.541 CMA</strong> (4.198 principales al 01-dic) y SIGCOM <strong>3.765 en 10m</strong> (ritmo 4.518), pero GRD captura solo 3.193 en 10m (faltan ~734 CMA urgencia/cierres).
-          </div>
-        </div>
       </div>
 
       {/* Filters */}
