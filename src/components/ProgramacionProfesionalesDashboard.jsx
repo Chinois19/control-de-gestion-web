@@ -1,7 +1,8 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { ChevronDown, ChevronRight, ArrowLeft, Users, Info, Clock, Activity, BookOpen, AlertTriangle, CheckCircle, Filter, Briefcase } from 'lucide-react';
+import { ChevronDown, ChevronRight, ArrowLeft, Users, Info, Clock, Activity, BookOpen, AlertTriangle, CheckCircle, Filter, Briefcase, BarChart3 } from 'lucide-react';
 import { programacionProfesionales } from '../data/programacionVillarrica2026';
 import GlosaTooltip from './GlosaTooltip';
+import EvaluacionProgramacionProfesionales from './EvaluacionProgramacionProfesionales';
 import { matchesAllTokens, rebuildProfesional, rebuildGroup } from '../utils/programacionFilters';
 
 // ─── SHARED HELPERS ──────────────────────────────────────────────────────────
@@ -70,7 +71,7 @@ function ActividadesTable({ actividades, filterRR }) {
             return (
               <tr key={i} style={{ borderBottom: '1px solid #f1f5f9', background: i % 2 === 0 ? 'transparent' : 'rgba(248,250,252,0.5)' }}>
                 <td style={{ padding: '8px 12px', maxWidth: '280px' }}>
-                  <GlosaTooltip glosa={act.glosa} actividad={act.actividad} rendimiento={act.rendimiento} />
+                  <GlosaTooltip glosa={act.glosa} actividad={act.actividad} rendimiento={act.rendimiento} rceLabel="Registro en RCE Profesionales" />
                 </td>
                 <td style={{ padding: '8px 12px' }}>
                   {act.proceso ? (
@@ -188,6 +189,7 @@ function ProfesionRow({ grp, filterRR, profColor, autoOpen }) {
 }
 
 export default function ProgramacionProfesionalesDashboard({ onBack, initialSearch }) {
+  const [activeTab, setActiveTab] = useState('evaluacion');
   const [searchGrp, setSearchGrp] = useState(initialSearch || '');
   const [searchProf, setSearchProf] = useState('');
   const [filterRR, setFilterRR] = useState('todos');
@@ -259,20 +261,55 @@ export default function ProgramacionProfesionalesDashboard({ onBack, initialSear
         }}>
           <ArrowLeft size={16} /> Volver
         </button>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '20px' }}>
-          <div style={{ background: 'rgba(255,255,255,0.15)', borderRadius: '16px', padding: '16px', backdropFilter: 'blur(10px)' }}>
-            <Briefcase size={32} />
-          </div>
-          <div>
-            <div style={{ fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '2px', color: 'rgba(255,255,255,0.6)', marginBottom: '6px' }}>
-              Programación Hospital de Villarrica 2026
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '20px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '20px' }}>
+            <div style={{ background: 'rgba(255,255,255,0.15)', borderRadius: '16px', padding: '16px', backdropFilter: 'blur(10px)' }}>
+              <Briefcase size={32} />
             </div>
-            <h1 style={{ fontSize: '2rem', fontWeight: 900, margin: 0, letterSpacing: '-0.5px' }}>
-              Programación Profesionales
-            </h1>
-            <p style={{ color: 'rgba(255,255,255,0.7)', marginTop: '8px', fontSize: '0.9rem' }}>
-              Programación profesionales no médicos 2026 · Archivo: Programacion.RRHH.230626.xlsx
-            </p>
+            <div>
+              <div style={{ fontSize: '0.8rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '2px', color: 'rgba(255,255,255,0.6)', marginBottom: '6px' }}>
+                Programación Hospital de Villarrica 2026
+              </div>
+              <h1 style={{ fontSize: '2rem', fontWeight: 900, margin: 0, letterSpacing: '-0.5px' }}>
+                Programación Profesionales
+              </h1>
+              <p style={{ color: 'rgba(255,255,255,0.7)', marginTop: '8px', fontSize: '0.9rem' }}>
+                1° Sem: Reprogramación 19-03-2026 (2).xlsx · 2° Sem: Programacion.RRHH.230626.xlsx · Homologación RCE Profesionales 2026
+              </p>
+            </div>
+          </div>
+
+          {/* Selector de Pestañas: Programación vs Evaluación */}
+          <div style={{
+            display: 'flex', gap: '10px', background: 'rgba(15,23,42,0.45)', padding: '8px',
+            borderRadius: '16px', border: '1px solid rgba(255,255,255,0.18)', backdropFilter: 'blur(12px)', zIndex: 2
+          }}>
+            <button
+              onClick={() => setActiveTab('programacion')}
+              style={{
+                display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 18px',
+                borderRadius: '12px', border: 'none', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 700,
+                background: activeTab === 'programacion' ? 'linear-gradient(135deg, #0284c7, #0369a1)' : 'transparent',
+                color: activeTab === 'programacion' ? 'white' : 'rgba(255,255,255,0.75)',
+                boxShadow: activeTab === 'programacion' ? '0 4px 14px rgba(2,132,199,0.4)' : 'none',
+                transition: 'all 0.2s'
+              }}
+            >
+              <BookOpen size={17} /> Programación 2026
+            </button>
+            <button
+              onClick={() => setActiveTab('evaluacion')}
+              style={{
+                display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 18px',
+                borderRadius: '12px', border: 'none', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 700,
+                background: activeTab === 'evaluacion' ? 'linear-gradient(135deg, #10b981, #059669)' : 'transparent',
+                color: activeTab === 'evaluacion' ? 'white' : 'rgba(255,255,255,0.75)',
+                boxShadow: activeTab === 'evaluacion' ? '0 4px 14px rgba(16,185,129,0.4)' : 'none',
+                transition: 'all 0.2s'
+              }}
+            >
+              <BarChart3 size={17} /> Evaluación vs. Producción RCE Profesionales
+            </button>
           </div>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '16px', marginTop: '28px' }}>
@@ -288,82 +325,96 @@ export default function ProgramacionProfesionalesDashboard({ onBack, initialSear
         </div>
       </div>
 
-      {/* Nota RR */}
-      <div style={{ margin: '24px 40px 0', background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: '12px', padding: '14px 18px', display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-        <AlertTriangle size={18} color="#f59e0b" style={{ flexShrink: 0, marginTop: '2px' }} />
-        <div style={{ fontSize: '0.82rem', color: '#92400e', lineHeight: '1.6' }}>
-          <strong>Requiere Rendimiento (RR)</strong>: Solo las actividades <RRBadge rr="R" size="sm" /> generan compromiso formal evaluable.
-          Las actividades <RRBadge rr="NR" size="sm" /> <strong>no serán contempladas en la evaluación final del profesional</strong>.
+      {/* Filtros (solo en pestaña Programación; en Evaluación se unifican dentro de Filtros de Evaluación) */}
+      {activeTab !== 'evaluacion' && (
+        <div style={{ margin: '20px 40px', display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div style={{ position: 'relative', flex: '1', minWidth: '200px', maxWidth: '320px' }}>
+            <input
+              placeholder="Buscar profesión..."
+              value={searchGrp}
+              onChange={e => setSearchGrp(e.target.value)}
+              style={{ width: '100%', padding: '10px 16px 10px 40px', borderRadius: '10px', border: '1px solid #e2e8f0', fontSize: '0.88rem', outline: 'none', background: 'white', boxSizing: 'border-box' }}
+            />
+            <Filter size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+          </div>
+          <div style={{ position: 'relative', flex: '1', minWidth: '220px', maxWidth: '340px' }}>
+            <input
+              placeholder="Buscar profesional (nombre o apellido)..."
+              value={searchProf}
+              onChange={e => setSearchProf(e.target.value)}
+              style={{ width: '100%', padding: '10px 34px 10px 40px', borderRadius: '10px', border: searchProf.trim() ? '1px solid #0284c7' : '1px solid #e2e8f0', fontSize: '0.88rem', outline: 'none', background: 'white', boxSizing: 'border-box' }}
+            />
+            <Users size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: searchProf.trim() ? '#0284c7' : '#94a3b8' }} />
+            {searchProf && (
+              <button onClick={() => setSearchProf('')} title="Limpiar" style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', border: 'none', background: 'transparent', color: '#94a3b8', cursor: 'pointer', fontSize: '1rem', lineHeight: 1 }}>×</button>
+            )}
+          </div>
+          <div
+            style={{ display: 'flex', gap: '6px', background: 'white', padding: '4px', borderRadius: '10px', border: '1px solid #e2e8f0' }}
+            title="Requiere Rendimiento (RR): Solo las actividades ✓ R generan compromiso formal evaluable."
+          >
+            {['todos', 'R', 'NR'].map(v => (
+              <button key={v} onClick={() => setFilterRR(v)} style={{
+                padding: '6px 14px', borderRadius: '7px', border: 'none', cursor: 'pointer',
+                fontSize: '0.78rem', fontWeight: 700, transition: 'all 0.2s',
+                background: filterRR === v ? '#0369a1' : 'transparent',
+                color: filterRR === v ? 'white' : '#64748b'
+              }}>
+                {v === 'todos' ? 'Todos' : v === 'R' ? '✓ Solo R ⓘ' : '— Solo NR'}
+              </button>
+            ))}
+          </div>
+          <div style={{ display: 'flex', gap: '6px', background: 'white', padding: '4px', borderRadius: '10px', border: '1px solid #e2e8f0', flexWrap: 'wrap' }}>
+            {['todos', ...availableProcesos].map(v => (
+              <button key={v} onClick={() => setFilterProceso(v)} style={{
+                padding: '6px 12px', borderRadius: '7px', border: 'none', cursor: 'pointer',
+                fontSize: '0.76rem', fontWeight: 700, transition: 'all 0.2s',
+                background: filterProceso === v ? '#0284c7' : 'transparent',
+                color: filterProceso === v ? 'white' : '#64748b'
+              }}>
+                {v === 'todos' ? 'Todo proceso' : v}
+              </button>
+            ))}
+          </div>
+          <div style={{ marginLeft: 'auto', fontSize: '0.82rem', color: '#94a3b8' }}>
+            {filtered.length} grupos · {filtered.reduce((s, g) => s + g.numProfesionales, 0)} profesionales
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* Filtros */}
-      <div style={{ margin: '20px 40px', display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
-        <div style={{ position: 'relative', flex: '1', minWidth: '200px', maxWidth: '320px' }}>
-          <input
-            placeholder="Buscar profesión..."
-            value={searchGrp}
-            onChange={e => setSearchGrp(e.target.value)}
-            style={{ width: '100%', padding: '10px 16px 10px 40px', borderRadius: '10px', border: '1px solid #e2e8f0', fontSize: '0.88rem', outline: 'none', background: 'white', boxSizing: 'border-box' }}
-          />
-          <Filter size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
-        </div>
-        <div style={{ position: 'relative', flex: '1', minWidth: '220px', maxWidth: '340px' }}>
-          <input
-            placeholder="Buscar profesional (nombre o apellido)..."
-            value={searchProf}
-            onChange={e => setSearchProf(e.target.value)}
-            style={{ width: '100%', padding: '10px 34px 10px 40px', borderRadius: '10px', border: searchProf.trim() ? '1px solid #0284c7' : '1px solid #e2e8f0', fontSize: '0.88rem', outline: 'none', background: 'white', boxSizing: 'border-box' }}
-          />
-          <Users size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: searchProf.trim() ? '#0284c7' : '#94a3b8' }} />
-          {searchProf && (
-            <button onClick={() => setSearchProf('')} title="Limpiar" style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', border: 'none', background: 'transparent', color: '#94a3b8', cursor: 'pointer', fontSize: '1rem', lineHeight: 1 }}>×</button>
-          )}
-        </div>
-        <div style={{ display: 'flex', gap: '6px', background: 'white', padding: '4px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-          {['todos', 'R', 'NR'].map(v => (
-            <button key={v} onClick={() => setFilterRR(v)} style={{
-              padding: '6px 14px', borderRadius: '7px', border: 'none', cursor: 'pointer',
-              fontSize: '0.78rem', fontWeight: 700, transition: 'all 0.2s',
-              background: filterRR === v ? '#0369a1' : 'transparent',
-              color: filterRR === v ? 'white' : '#64748b'
-            }}>
-              {v === 'todos' ? 'Todos' : v === 'R' ? '✓ Solo R' : '— Solo NR'}
-            </button>
-          ))}
-        </div>
-        <div style={{ display: 'flex', gap: '6px', background: 'white', padding: '4px', borderRadius: '10px', border: '1px solid #e2e8f0', flexWrap: 'wrap' }}>
-          {['todos', ...availableProcesos].map(v => (
-            <button key={v} onClick={() => setFilterProceso(v)} style={{
-              padding: '6px 12px', borderRadius: '7px', border: 'none', cursor: 'pointer',
-              fontSize: '0.76rem', fontWeight: 700, transition: 'all 0.2s',
-              background: filterProceso === v ? '#0284c7' : 'transparent',
-              color: filterProceso === v ? 'white' : '#64748b'
-            }}>
-              {v === 'todos' ? 'Todo proceso' : v}
-            </button>
-          ))}
-        </div>
-        <div style={{ marginLeft: 'auto', fontSize: '0.82rem', color: '#94a3b8' }}>
-          {filtered.length} grupos · {filtered.reduce((s, g) => s + g.numProfesionales, 0)} profesionales
-        </div>
-      </div>
+      {activeTab === 'evaluacion' ? (
+        <EvaluacionProgramacionProfesionales
+          programacionProfesionales={programacionProfesionales}
+          profesionColors={PROFESION_COLORS}
+          searchGrp={searchGrp}
+          setSearchGrp={setSearchGrp}
+          searchProf={searchProf}
+          setSearchProf={setSearchProf}
+          filterProceso={filterProceso}
+          setFilterProceso={setFilterProceso}
+          availableProcesos={availableProcesos}
+          filterRR={filterRR}
+          setFilterRR={setFilterRR}
+        />
+      ) : (
+        <>
+          {/* Header tabla */}
+          <div style={{ margin: '0 40px 4px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 80px 90px 90px 90px 90px 100px', gap: '12px', padding: '8px 16px', background: 'rgba(3,105,161,0.06)', borderRadius: '8px 8px 0 0', border: '1px solid #e2e8f0', borderBottom: 'none' }}>
+              {['Grupo Profesional / Profesional', 'Horas Asig.', '1° Sem', '2° Sem', 'Total', 'Total R', 'R.R.'].map(h => (
+                <span key={h} style={{ fontSize: '0.72rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>{h}</span>
+              ))}
+            </div>
+          </div>
 
-      {/* Header tabla */}
-      <div style={{ margin: '0 40px 4px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 80px 90px 90px 90px 90px 100px', gap: '12px', padding: '8px 16px', background: 'rgba(3,105,161,0.06)', borderRadius: '8px 8px 0 0', border: '1px solid #e2e8f0', borderBottom: 'none' }}>
-          {['Grupo Profesional / Profesional', 'Horas Asig.', '1° Sem', '2° Sem', 'Total', 'Total R', 'R.R.'].map(h => (
-            <span key={h} style={{ fontSize: '0.72rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>{h}</span>
-          ))}
-        </div>
-      </div>
-
-      {/* Grupos */}
-      <div style={{ margin: '0 40px', paddingBottom: '60px' }}>
-        {filtered.map(grp => (
-          <ProfesionRow key={grp.nombre} grp={grp} filterRR={filterRR} profColor={PROFESION_COLORS[grp.nombre]} autoOpen={searchProf.trim().length > 0} />
-        ))}
-      </div>
+          {/* Grupos */}
+          <div style={{ margin: '0 40px', paddingBottom: '60px' }}>
+            {filtered.map(grp => (
+              <ProfesionRow key={grp.nombre} grp={grp} filterRR={filterRR} profColor={PROFESION_COLORS[grp.nombre]} autoOpen={searchProf.trim().length > 0} />
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

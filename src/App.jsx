@@ -176,7 +176,15 @@ const menuStructure = [
     ]
   },
   { id: 'repositorio', icon: <FileText size={22} />, label: 'Repositorio Anual' },
-  { id: 'costeo', icon: <Activity size={22} />, label: 'Costeo GRD' },
+  { 
+    id: 'costeo', 
+    icon: <Activity size={22} />, 
+    label: 'Costeo GRD & SIGCOM',
+    subItems: [
+      { id: 'sigcom', label: 'SIGCOM Costeo & Bandas' },
+      { id: 'convergencia_2027', label: 'Convergencia MINSAL 2027 (Ficha 121121)' }
+    ]
+  },
   { id: 'agenda', icon: <Calendar size={22} />, label: 'Agenda Gestión' },
   {
     id: 'programacion_villarrica',
@@ -225,10 +233,24 @@ const indicatorCards = [
     image: imgSurgical, 
     type: 'Alta Resolución',
     desc: 'Visualización en tiempo real de pabellones y listas de espera.'
+  },
+  { 
+    id: 'convergencia_2027', 
+    title: 'Convergencia MINSAL 2027', 
+    image: imgStats, 
+    type: 'Ficha 121121 · SIGCOM vs DIGERA',
+    desc: 'Auditoría de discrepancias, simulador exacto del Índice de Convergencia 2027 y matriz de compromisos Hoja 7.'
   }
 ];
 
 const searchIndex = [
+  {
+    keys: ['convergencia', 'ficha 121121', '121121', 'digera', 'divpre', 'indice convergencia', 'proyeccion 2027', 'sigcom', 'costeo', 'grd 2027', 'hoja 7', 'compromisos 2027'],
+    title: 'Convergencia Presupuestaria MINSAL 2027 (Ficha 121121)',
+    path: 'Costeo GRD & SIGCOM ➔ Convergencia 2027',
+    desc: 'Auditoría Ficha 121121 vs SIGCOM real, simulador exacto Índice de Convergencia 2027 y compromisos Hoja 7.',
+    action: { view: 'convergencia_2027' }
+  },
   {
     keys: ['farmacia', 'recetas', 'prescripciones', 'medicamentos', 'blanca', 'verde', 'controlados', 'dispensacion', 'farmacos', 'produccion farmacia'],
     title: 'Producción de Farmacia y Medicamentos',
@@ -1324,10 +1346,10 @@ function App() {
             <div
               key="detail"
               style={{
-                maxWidth: activeView === 'urgencia' ? '100%' : '1400px',
+                maxWidth: (activeView === 'urgencia' || activeView === 'sigcom' || activeView === 'convergencia_2027') ? '100%' : '1400px',
                 width: '100%',
                 margin: '0 auto',
-                padding: activeView === 'urgencia' ? '100px 20px 40px 20px' : '100px 40px'
+                padding: (activeView === 'urgencia' || activeView === 'sigcom' || activeView === 'convergencia_2027') ? '84px 16px 40px 16px' : '100px 40px'
               }}
             >
               <ViewErrorBoundary>
@@ -1460,12 +1482,16 @@ function App() {
                   onNavigate={(id) => navigateToView(id)}
                   cases={[
                     { id: 'sigcom', title: 'Análisis Proyectivo SIGCOM', icon: <Activity size={24} />, image: imgStats, desc: 'Costeo por área productiva y análisis financiero institucional vs Banda MINSAL.', color: '#e74c3c' },
+                    { id: 'convergencia_2027', title: 'Convergencia MINSAL 2027 (Ficha 121121)', icon: <TrendingUp size={24} />, image: imgProduction, desc: 'Auditoría Ficha 121121 vs SIGCOM, simulador Índice de Convergencia 2027 y matriz Hoja 7.', color: '#10b981' },
                     { id: 'visor_grd', title: 'Visor Analítico GRD (Próximamente)', icon: <TrendingUp size={24} />, image: imgProduction, desc: 'Análisis de Casuística Hospitalaria, Peso GRD, IMAE e impacto por servicio clínico.', color: '#3498db' }
                   ]}
                 />
               )}
               {activeView === 'sigcom' && (
-                <SigcomDashboard />
+                <SigcomDashboard key="sigcom-costeo" initialTab="costeo" onBack={() => navigateToView('costeo')} />
+              )}
+              {activeView === 'convergencia_2027' && (
+                <SigcomDashboard key="sigcom-convergencia" initialTab="simulador" onBack={() => navigateToView('costeo')} />
               )}
               {activeView === 'solicitudes_ciudadanas' && (
                 <SolicitudesDashboard onBack={() => navigateToView('home')} />

@@ -2,12 +2,13 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Select from 'react-select';
 import { 
-  ChevronLeft, Activity, DollarSign, Users, Package, AlertTriangle, TrendingUp, Layers, ChevronDown, ChevronRight, Lightbulb, Info, ArrowRightLeft, Sparkles
+  ChevronLeft, Activity, DollarSign, Users, Package, AlertTriangle, TrendingUp, Layers, ChevronDown, ChevronRight, Lightbulb, Info, ArrowRightLeft, Sparkles, Sliders, FileSpreadsheet, Target
 } from 'lucide-react';
 import {
   ComposedChart, Line, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area, PieChart, Pie, Cell, Sector, BarChart, LabelList, Treemap
 } from 'recharts';
 import sigcomJson from '../data/sigcom_data.json';
+import SigcomConvergencia2027 from './SigcomConvergencia2027';
 import './SigcomDashboard.css';
 
 const monthsNames = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
@@ -582,7 +583,12 @@ function CostDrilldownChart({ chartData, globalRrhhBreakdown, globalGgBreakdown,
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-export default function SigcomDashboard({ onBack }) {
+export default function SigcomDashboard({ onBack, initialTab = 'costeo' }) {
+  const [activeMainTab, setActiveMainTab] = useState(initialTab);
+  useEffect(() => {
+    if (initialTab) setActiveMainTab(initialTab);
+  }, [initialTab]);
+
   const groupings = useMemo(() => sigcomJson.groupings || {}, []);
   const bands = useMemo(() => sigcomJson.bands || {}, []);
   const rawData = useMemo(() => sigcomJson.data || [], []);
@@ -597,9 +603,26 @@ export default function SigcomDashboard({ onBack }) {
   const [selectedCCs, setSelectedCCs] = useState([]);
   const [selectedBanda, setSelectedBanda] = useState({ value: 'auto', label: 'Cálculo Automático' });
   
+  // Último período disponible en sigcom_data.json (ej. '2026-10')
+  const latestAvailablePeriod = useMemo(() => {
+    let maxYM = '2026-10';
+    let bestY = 0, bestM = 0;
+    rawData.forEach(d => {
+      if (d.year > bestY || (d.year === bestY && d.month > bestM)) {
+        bestY = d.year;
+        bestM = d.month;
+      }
+    });
+    if (bestY > 0 && bestM > 0) {
+      maxYM = `${bestY}-${String(bestM).padStart(2, '0')}`;
+      return { ym: maxYM, label: `${monthsNames[bestM - 1]} ${bestY}` };
+    }
+    return { ym: maxYM, label: 'Oct 2026' };
+  }, [rawData]);
+
   // Date range states
   const [startMonth, setStartMonth] = useState('2025-01');
-  const [endMonth, setEndMonth] = useState('2026-12');
+  const [endMonth, setEndMonth] = useState(latestAvailablePeriod.ym);
 
   // Selected Cost Type filter: 'directos' (default), 'indirectos', 'rrhh', 'insumos', 'gg'
   const [selectedCostType, setSelectedCostType] = useState('directos');
@@ -1082,15 +1105,19 @@ export default function SigcomDashboard({ onBack }) {
               </button>
             )}
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                 <h1 style={{ fontSize: '1.4rem', fontWeight: 850, margin: 0, color: '#0f172a', letterSpacing: '-0.5px' }}>SIGCOM Costeo & Bandas</h1>
                 <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '4px 10px', background: '#e0f2fe', color: '#0369a1', borderRadius: '20px' }}>Cubo 9</span>
+                <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '4px 10px', background: '#ecfdf5', color: '#065f46', border: '1px solid #a7f3d0', borderRadius: '20px' }}>
+                  Actualizado a {latestAvailablePeriod.label}
+                </span>
               </div>
               <p style={{ color: '#64748b', margin: '0.1rem 0 0 0', fontSize: '0.85rem', fontWeight: 500 }}>Control de Gestión Integrado Hospitalario</p>
             </div>
           </div>
 
-          {/* Mode Segmented Control & Filters */}
+          {/* Mode Segmented Control & Filters (solo visibles en tab Costeo & Bandas) */}
+          {activeMainTab === 'costeo' ? (
           <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
             
             {/* Segmented Control */}
@@ -1185,10 +1212,66 @@ export default function SigcomDashboard({ onBack }) {
             </div>
             
           </div>
+          ) : (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '5px 11px', background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a', borderRadius: '20px' }}>
+                Ficha DEIS 121121 · G3 Mediano c/ Cuidados Críticos
+              </span>
+              <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '5px 11px', background: '#ede9fe', color: '#5b21b6', border: '1px solid #ddd6fe', borderRadius: '20px' }}>
+                Panel DIGERA 23-11-2026
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Barra de Navegación de Pestañas SIGCOM + Convergencia MINSAL 2027 */}
+        <div style={{ display: 'flex', gap: '8px', marginTop: '14px', paddingTop: '12px', borderTop: '1px solid #f1f5f9', flexWrap: 'wrap' }}>
+          {[
+            { id: 'costeo', label: 'Costeo & Bandas SIGCOM', icon: <Activity size={15} />, badge: null },
+            { id: 'auditoria', label: 'Auditoría Ficha 121121 vs. Real', icon: <FileSpreadsheet size={15} />, badge: '8 alertas', badgeBg: '#fee2e2', badgeColor: '#b91c1c' },
+            { id: 'simulador', label: 'Simulador Convergencia 2027', icon: <Sliders size={15} />, badge: 'Motor MINSAL', badgeBg: '#dcfce7', badgeColor: '#166534' },
+            { id: 'costos_hoja7', label: 'Costos SIGCOM vs. DIVPRE (Hoja 7)', icon: <Target size={15} />, badge: 'Compromisos', badgeBg: '#dbeafe', badgeColor: '#1e40af' },
+          ].map(tab => {
+            const isActive = activeMainTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveMainTab(tab.id)}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: '7px', padding: '8px 14px', borderRadius: '10px', cursor: 'pointer',
+                  fontSize: '0.82rem', fontWeight: 700, transition: 'all 0.18s',
+                  border: isActive ? '1.5px solid #0284c7' : '1px solid #e2e8f0',
+                  background: isActive ? '#0f172a' : '#f8fafc',
+                  color: isActive ? 'white' : '#475569',
+                  boxShadow: isActive ? '0 4px 10px rgba(15, 23, 42, 0.16)' : 'none',
+                }}
+              >
+                {tab.icon}
+                <span>{tab.label}</span>
+                {tab.badge && (
+                  <span style={{
+                    fontSize: '0.66rem', fontWeight: 800, padding: '2px 7px', borderRadius: '999px',
+                    background: isActive ? 'rgba(255,255,255,0.18)' : tab.badgeBg,
+                    color: isActive ? 'white' : tab.badgeColor,
+                  }}>
+                    {tab.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Main Body */}
+      {/* Contenido según Tab Activo */}
+      {activeMainTab !== 'costeo' ? (
+        <SigcomConvergencia2027
+          activeSubTab={activeMainTab}
+          sigcomJson={sigcomJson}
+          onSwitchTab={setActiveMainTab}
+        />
+      ) : (
+      /* Main Body */
       <div style={{ padding: '1.5rem 2.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
         
         {/* KPI Cards & Insights & Band Details Banner */}
@@ -1716,6 +1799,7 @@ export default function SigcomDashboard({ onBack }) {
         </div>
 
       </div>
+      )}
     </div>
   );
 }

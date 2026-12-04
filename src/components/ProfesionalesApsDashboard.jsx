@@ -145,7 +145,7 @@ export default function ProfesionalesApsDashboard({ onBack }) {
 
     try {
       const res = await fetch('data/profesionales_aps_cached.json?' + Date.now());
-      if (!res.ok) throw new Error('Archivo de datos RUP APS no disponible aún. Ejecute la extracción ODBC.');
+      if (!res.ok) throw new Error('Archivo de datos RCE Profesionales no disponible aún. Ejecute la extracción ODBC.');
       const d = await res.json();
       setData(d);
     } catch (e) {
@@ -609,7 +609,7 @@ export default function ProfesionalesApsDashboard({ onBack }) {
       <div style={{ minHeight: '70vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
         <RefreshCw size={40} className="animate-spin text-cyan-600" style={{ animation: 'spin 1s linear infinite', color: '#0891b2' }} />
         <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a' }}>Cargando Consultas de Profesionales No Médicos...</h3>
-        <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Descomprimiendo caché RUP APS (HOJA_DIARIA Oracle DSSASUR)...</p>
+        <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Descomprimiendo caché RCE Profesionales (HOJA_DIARIA Oracle DSSASUR)...</p>
       </div>
     );
   }
@@ -618,7 +618,7 @@ export default function ProfesionalesApsDashboard({ onBack }) {
     return (
       <div style={{ padding: '40px', maxWidth: '800px', margin: '40px auto', background: '#fff', borderRadius: '16px', boxShadow: '0 10px 30px rgba(0,0,0,0.06)', textAlign: 'center' }}>
         <AlertTriangle size={48} color="#ef4444" style={{ margin: '0 auto 16px' }} />
-        <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0f172a' }}>No se pudo conectar a los datos RUP APS</h2>
+        <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0f172a' }}>No se pudo conectar a los datos RCE Profesionales</h2>
         <p style={{ color: '#64748b', margin: '12px 0 24px' }}>{error}</p>
         <div style={{ display: 'flex', justifyContent: 'center', gap: 12 }}>
           <button onClick={loadData} style={{ padding: '10px 20px', background: '#0891b2', color: '#fff', borderRadius: '10px', fontWeight: 700, border: 'none', cursor: 'pointer' }}>
@@ -656,7 +656,7 @@ export default function ProfesionalesApsDashboard({ onBack }) {
                 background: 'rgba(8, 145, 178, 0.12)', color: '#0891b2', padding: '3px 10px',
                 borderRadius: '20px', fontSize: '0.75rem', fontWeight: 800, border: '1px solid rgba(8, 145, 178, 0.25)'
               }}>
-                RUP APS
+                RCE Profesionales
               </span>
             </div>
             <p style={{ color: '#64748b', fontSize: '0.85rem', margin: '4px 0 0' }}>
@@ -1368,7 +1368,7 @@ export default function ProfesionalesApsDashboard({ onBack }) {
         <div style={{ background: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0', boxShadow: '0 4px 20px rgba(0,0,0,0.02)', overflow: 'hidden' }}>
           <div style={{ padding: '20px 24px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
             <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-              Registro Individual de Atenciones RUP APS
+              Registro Individual de Atenciones RCE Profesionales
             </h3>
             <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
               Mostrando {fmt((currentPage - 1) * rowsPerPage + 1)} - {fmt(Math.min(currentPage * rowsPerPage, filteredRecords.length))} de {fmt(filteredRecords.length)} registros
@@ -1383,8 +1383,9 @@ export default function ProfesionalesApsDashboard({ onBack }) {
                   <th style={{ padding: '12px 16px' }}>Estamento</th>
                   <th style={{ padding: '12px 16px' }}>Profesional</th>
                   <th style={{ padding: '12px 16px' }}>Policlínico</th>
-                  <th style={{ padding: '12px 16px' }}>Tipo Consulta</th>
-                  <th style={{ padding: '12px 16px' }}>Prestación</th>
+                  <th style={{ padding: '12px 16px' }}>Tipo de Actividad</th>
+                  <th style={{ padding: '12px 16px' }}>Actividad</th>
+                  <th style={{ padding: '12px 16px' }}>Sub-Actividad / Prestación</th>
                   <th style={{ padding: '12px 16px' }}>Edad/Sexo</th>
                   <th style={{ padding: '12px 16px' }}>Previsión</th>
                   <th style={{ padding: '12px 16px' }}>Modalidad</th>
@@ -1413,9 +1414,12 @@ export default function ProfesionalesApsDashboard({ onBack }) {
                         {r.profesional_nombre || '—'}
                       </td>
                       <td style={{ padding: '10px 16px', color: '#64748b' }}>{r.policlinico || '—'}</td>
-                      <td style={{ padding: '10px 16px', color: '#334155' }}>{r.tipo_consulta || '—'}</td>
-                      <td style={{ padding: '10px 16px', color: '#0284c7', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {r.prestacion_1 || r.actividad || '—'}
+                      <td style={{ padding: '10px 16px', color: '#0369a1', fontWeight: 600 }}>{r.tipo_consulta || '—'}</td>
+                      <td style={{ padding: '10px 16px', color: '#5b21b6', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={r.grupo_actividad || ''}>
+                        {r.grupo_actividad || '—'}
+                      </td>
+                      <td style={{ padding: '10px 16px', color: '#0284c7', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={r.actividad || r.prestacion_1 || ''}>
+                        {r.actividad || r.prestacion_1 || '—'}
                       </td>
                       <td style={{ padding: '10px 16px', color: '#64748b' }}>
                         {r.edad ? `${r.edad}a` : '—'} {r.sexo ? `(${r.sexo})` : ''}

@@ -8,7 +8,7 @@ const cleanVal = (v) => {
   return s;
 };
 
-export default function GlosaTooltip({ glosa, actividad, rendimiento }) {
+export default function GlosaTooltip({ glosa, actividad, rendimiento, rceLabel }) {
   const instanceId = useId();
   const [coords, setCoords] = useState(null);
   const [pinned, setPinned] = useState(false);
@@ -280,27 +280,43 @@ export default function GlosaTooltip({ glosa, actividad, rendimiento }) {
                       ? `Registro en ${tipoAct} Hospital de Villarrica`
                       : /libro de pabell/i.test(tipoAct)
                         ? 'Registro en Libro de Pabellón Electrónico'
-                        : 'Registro en RCE Especialistas'}
+                        : (rceLabel || 'Registro en RCE Especialistas')}
                   </div>
                   {/redcap/i.test(tipoAct) ? (
-                    subAct && (
-                      <div style={{ display: 'flex', gap: 6 }}>
-                        <span style={{ color: '#94a3b8', whiteSpace: 'nowrap' }}>Descripción del examen:</span>
-                        <span style={{ color: '#c4b5fd', fontWeight: 700 }}>{subAct}</span>
-                      </div>
-                    )
+                    <>
+                      {grupoRce && (
+                        <div style={{ display: 'flex', gap: 6, marginBottom: subAct ? 4 : 0 }}>
+                          <span style={{ color: '#94a3b8', whiteSpace: 'nowrap' }}>Procedencia REDCap:</span>
+                          <span style={{ color: '#fde68a', fontWeight: 700 }}>{grupoRce}</span>
+                        </div>
+                      )}
+                      {subAct && (
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          <span style={{ color: '#94a3b8', whiteSpace: 'nowrap' }}>Descripción del examen:</span>
+                          <span style={{ color: '#c4b5fd', fontWeight: 700 }}>{subAct}</span>
+                        </div>
+                      )}
+                    </>
                   ) : (
                     <>
                       {tipoAct && (
-                        <div style={{ display: 'flex', gap: 6, marginBottom: subAct || grupoRce ? 4 : 0 }}>
+                        <div style={{ display: 'flex', gap: 6, marginBottom: grupoRce || subAct ? 4 : 0 }}>
                           <span style={{ color: '#94a3b8', whiteSpace: 'nowrap' }}>
-                            <strong style={{ color: '#f87171' }}>*</strong> Tipo Actividad:
+                            <strong style={{ color: '#f87171' }}>*</strong> Tipo de Actividad:
                           </span>
                           <span style={{ color: '#38bdf8', fontWeight: 700 }}>{tipoAct}</span>
                         </div>
                       )}
+                      {grupoRce && (
+                        <div style={{ display: 'flex', gap: 6, marginBottom: subAct ? 4 : 0 }}>
+                          <span style={{ color: '#94a3b8', whiteSpace: 'nowrap' }}>
+                            <strong style={{ color: '#f87171' }}>*</strong> Actividad:
+                          </span>
+                          <span style={{ color: '#fde68a', fontWeight: 700 }}>{grupoRce}</span>
+                        </div>
+                      )}
                       {subAct && (
-                        <div style={{ display: 'flex', gap: 6, marginBottom: grupoRce ? 4 : 0 }}>
+                        <div style={{ display: 'flex', gap: 6 }}>
                           <span style={{ color: '#94a3b8', whiteSpace: 'nowrap' }}>
                             <strong style={{ color: '#f87171' }}>*</strong> Sub-Actividad:
                           </span>
@@ -308,12 +324,6 @@ export default function GlosaTooltip({ glosa, actividad, rendimiento }) {
                         </div>
                       )}
                     </>
-                  )}
-                  {grupoRce && (
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <span style={{ color: '#94a3b8', whiteSpace: 'nowrap' }}>Actividad RCE:</span>
-                      <span style={{ color: '#e2e8f0', fontWeight: 600 }}>{grupoRce}</span>
-                    </div>
                   )}
                 </div>
               ) : (
@@ -335,7 +345,7 @@ export default function GlosaTooltip({ glosa, actividad, rendimiento }) {
                     Sin registro en RCE
                   </div>
                   <div style={{ color: '#fde68a', fontSize: '0.73rem', lineHeight: 1.45 }}>
-                    Esta actividad no se registra actualmente en el RCE de especialistas del Hospital de Villarrica.
+                    Esta actividad no se registra actualmente en {rceLabel ? 'RCE Profesionales' : 'el RCE de especialistas'} del Hospital de Villarrica.
                   </div>
                 </div>
               )}

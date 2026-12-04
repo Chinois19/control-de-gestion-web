@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-02T12:58:30.216Z",
+  "lastUpdated": "2026-12-04T04:25:51.676Z",
   "groupings": {
     "Hospitalización": [
       {
@@ -33669,6 +33669,2792 @@
         "SERVICIO DE MENSAJERIA Y/O CORREO": 618240,
         "SERVICIO DE VIGILANCIA Y SEGURIDAD": 75035750.02898553,
         "SERVICIOS GENERALES": 7128811
+      }
+    },
+    {
+      "id": "2026-10-2",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "HOSPITALIZACIÓN MEDICINA INTERNA",
+      "rrhh": 290386224.64848876,
+      "gastosGenerales": 32286116.586903155,
+      "insumos": 48685931,
+      "directos": 371358272.2353919,
+      "indirectos": 252364361.4583556,
+      "total": 623722633.6937475,
+      "productionDetails": {
+        "Egreso": 183,
+        "DCO": 1993,
+        "N. Camas": 71
+      },
+      "productionTotal": 183,
+      "insumosBreakdown": {
+        "GASES MEDICINALES": 840309,
+        "MEDICAMENTOS": 47845622
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 260305471.22200873,
+        "Horas Extras": 13205886.51,
+        "Asignación de Zona": 16874866.916480035
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 116290.08090382499,
+        "SERVICIO DE ENERGÍA": 8934307.338790752,
+        "GAS PROPANO": 339441.60315499385,
+        "SERVICIO DE ASEO": 8199876.681985734,
+        "SERVICIO DE LAVANDERÍA": 907684,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 13788516.882067852
+      }
+    },
+    {
+      "id": "2026-10-3",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "HOSPITALIZACIÓN QUIRÚRGICA",
+      "rrhh": 110430586.70207334,
+      "gastosGenerales": 14309788.818461832,
+      "insumos": 120493367.91646059,
+      "directos": 245233743.43699574,
+      "indirectos": 142645445.52750513,
+      "total": 387879188.9645009,
+      "productionDetails": {
+        "Egreso": 107,
+        "DCO": 659,
+        "N. Camas": 16
+      },
+      "productionTotal": 107,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 89607000,
+        "GASES MEDICINALES": 277854,
+        "LIBROS, TEXTOS, UTILES DE ENSEÑANZA Y PUBLICACIONES": 16284,
+        "MATERIAL DE OSTEOSÍNTESIS Y PRÓTESIS": 1445224,
+        "MATERIAL MEDICO QUIRURGICO": 12833988,
+        "MATERIALES DE CURACIÓN": 1992229,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 693886,
+        "MATERIALES DE USO O CONSUMO": 46370.91646058732,
+        "MATERIALES Y ELEMENTOS DE ASEO": 837056,
+        "MEDICAMENTOS": 12178861,
+        "OTROS INSUMOS Y MATERIALES": 546468,
+        "PRODUCTOS QUÍMICOS": 18147
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 98809714.69627967,
+        "Horas Extras": 4393171.699999999,
+        "Asignación de Zona": 7227700.305793662
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 51350.84972952271,
+        "SERVICIO DE ENERGÍA": 3945171.161855522,
+        "GAS PROPANO": 149889.0930343058,
+        "SERVICIO DE ASEO": 3620864.5829862608,
+        "SERVICIO DE LAVANDERÍA": 453842,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 6088671.13085622
+      }
+    },
+    {
+      "id": "2026-10-4",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "HOSPITALIZACIÓN OBSTETRICIA",
+      "rrhh": 119614831.73517987,
+      "gastosGenerales": 5756872.380867694,
+      "insumos": 2969105.918083462,
+      "directos": 128340810.03413102,
+      "indirectos": 73474126.9271259,
+      "total": 201814936.96125692,
+      "productionDetails": {
+        "Egreso": 119,
+        "DCO": 327,
+        "N. Camas": 10
+      },
+      "productionTotal": 119,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 156706,
+        "GASES MEDICINALES": 137873,
+        "LIBROS, TEXTOS, UTILES DE ENSEÑANZA Y PUBLICACIONES": 1095,
+        "MATERIAL MEDICO QUIRURGICO": 953024,
+        "MATERIALES DE CURACIÓN": 92398,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 44789,
+        "MATERIALES DE USO O CONSUMO": 34996.91808346214,
+        "MATERIALES Y ELEMENTOS DE ASEO": 8620,
+        "MEDICAMENTOS": 1432026,
+        "OTROS INSUMOS Y MATERIALES": 29717,
+        "PRODUCTOS QUÍMICOS": 8246,
+        "PRODUCTOS TEXTILES, VESTUARIO Y CALZADO": 69615
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 107923346.53597707,
+        "Horas Extras": 4720497.95,
+        "Asignación de Zona": 6970987.24920281
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 20662.482646368902,
+        "SERVICIO DE ENERGÍA": 1587452.4199339366,
+        "GAS PROPANO": 60312.162311128006,
+        "SERVICIO DE ASEO": 1456958.395136196,
+        "SERVICIO DE LAVANDERÍA": 181536,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 2449950.9208400645
+      }
+    },
+    {
+      "id": "2026-10-5",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "HOSPITALIZACIÓN GINECOLOGÍA",
+      "rrhh": 28497562.580487106,
+      "gastosGenerales": 1244288.8719036607,
+      "insumos": 3343520.4557959815,
+      "directos": 33085371.90818675,
+      "indirectos": 63035314.9201991,
+      "total": 96120686.82838586,
+      "productionDetails": {
+        "Egreso": 31,
+        "DCO": 48,
+        "N. Camas": 6
+      },
+      "productionTotal": 31,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 156706,
+        "GASES MEDICINALES": 20238,
+        "MATERIAL MEDICO QUIRURGICO": 953025,
+        "MATERIALES DE CURACIÓN": 92399,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 44789,
+        "MATERIALES DE USO O CONSUMO": 40246.455795981456,
+        "MATERIALES Y ELEMENTOS DE ASEO": 8620,
+        "MEDICAMENTOS": 1997780,
+        "OTROS INSUMOS Y MATERIALES": 29717
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 25615089.735139042,
+        "Horas Extras": 1114913.9,
+        "Asignación de Zona": 1767558.9453480642
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 4274.996409593566,
+        "SERVICIO DE ENERGÍA": 328438.4317104696,
+        "GAS PROPANO": 12478.378409198898,
+        "SERVICIO DE ASEO": 301439.66795921297,
+        "SERVICIO DE LAVANDERÍA": 90771,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 506886.39741518575
+      }
+    },
+    {
+      "id": "2026-10-6",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "HOSPITALIZACIÓN PEDIATRÍA",
+      "rrhh": 48552907.72044583,
+      "gastosGenerales": 11155066.014027663,
+      "insumos": 619084,
+      "directos": 60327057.73447349,
+      "indirectos": 36983831.35819876,
+      "total": 97310889.09267226,
+      "productionDetails": {
+        "Egreso": 59,
+        "DCO": 238,
+        "N. Camas": 10
+      },
+      "productionTotal": 59,
+      "insumosBreakdown": {
+        "GASES MEDICINALES": 100347,
+        "MEDICAMENTOS": 518737
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 43384140.02572391,
+        "Horas Extras": 970026.87,
+        "Asignación de Zona": 4198740.8247219175
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 11450.883239982766,
+        "ARRENDAMIENTOS": 7883750,
+        "SERVICIO DE ENERGÍA": 879745.7992244721,
+        "GAS PROPANO": 33424.22788178276,
+        "SERVICIO DE ASEO": 807427.6820336061,
+        "SERVICIO DE LAVANDERÍA": 181536,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 1357731.421647819
+      }
+    },
+    {
+      "id": "2026-10-9",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "QUIRÓFANOS DIGESTIVA",
+      "rrhh": 18231607.120000005,
+      "gastosGenerales": 4176611.09661969,
+      "insumos": 6660162.92565687,
+      "directos": 29068381.142276563,
+      "indirectos": 14013860.530966986,
+      "total": 43082241.67324355,
+      "productionDetails": {
+        "Intervencion quirurgica": 53
+      },
+      "productionTotal": 53,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 40681,
+        "MATERIAL MEDICO QUIRURGICO": 5440859,
+        "MATERIALES DE CURACIÓN": 44752,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 10298.637248840805,
+        "MATERIALES Y ELEMENTOS DE ASEO": 46370.91646058732,
+        "MEDICAMENTOS": 911296.5033230205,
+        "OTROS INSUMOS Y MATERIALES": 164644.8686244204,
+        "PRODUCTOS QUÍMICOS": 1260
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 16118568.480000006,
+        "Horas Extras": 375038.4800000001,
+        "Asignación de Zona": 1738000.1599999983
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 6310.7089855905015,
+        "ARRENDAMIENTOS": 2473799,
+        "SERVICIO DE ENERGÍA": 484837.6849059313,
+        "GAS PROPANO": 18420.463365960277,
+        "SERVICIO DE ASEO": 444982.3669874096,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 748260.872374798
+      }
+    },
+    {
+      "id": "2026-10-10",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "QUIRÓFANOS GINECOLOGÍA",
+      "rrhh": 17294220.191045135,
+      "gastosGenerales": 3366228.09661969,
+      "insumos": 5004440.698608957,
+      "directos": 25664888.98627378,
+      "indirectos": 10568510.642162018,
+      "total": 36233399.6284358,
+      "productionDetails": {
+        "Intervencion quirurgica": 40
+      },
+      "productionTotal": 40,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 30703,
+        "MATERIAL MEDICO QUIRURGICO": 4106309,
+        "MATERIALES DE CURACIÓN": 3375,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 7772.556414219475,
+        "MATERIALES Y ELEMENTOS DE ASEO": 34996.91808346214,
+        "MEDICAMENTOS": 687770.9459041664,
+        "OTROS INSUMOS Y MATERIALES": 124260.27820710973,
+        "PRODUCTOS QUÍMICOS": 9253
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 15354502.796946838,
+        "Horas Extras": 281278.86,
+        "Asignación de Zona": 1658438.5340982992
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 6310.7089855905015,
+        "ARRENDAMIENTOS": 1663416,
+        "SERVICIO DE ENERGÍA": 484837.6849059313,
+        "GAS PROPANO": 18420.463365960277,
+        "SERVICIO DE ASEO": 444982.3669874096,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 748260.872374798
+      }
+    },
+    {
+      "id": "2026-10-11",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "QUIRÓFANOS OBSTETRICIA",
+      "rrhh": 21890710.095796235,
+      "gastosGenerales": 3920700.09661969,
+      "insumos": 5790064.803400302,
+      "directos": 31601474.995816227,
+      "indirectos": 13438203.485779654,
+      "total": 45039678.48159588,
+      "productionDetails": {
+        "Intervencion quirurgica": 46
+      },
+      "productionTotal": 46,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 35308,
+        "MATERIAL MEDICO QUIRURGICO": 4722255,
+        "MATERIALES DE CURACIÓN": 38841,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 8938.439876352397,
+        "MATERIALES Y ELEMENTOS DE ASEO": 40246.455795981456,
+        "MEDICAMENTOS": 790936.5877897914,
+        "OTROS INSUMOS Y MATERIALES": 142899.3199381762,
+        "PRODUCTOS QUÍMICOS": 10640
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 19359959.88211787,
+        "Horas Extras": 328158.6699999999,
+        "Asignación de Zona": 2202591.5436783643
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 6310.7089855905015,
+        "ARRENDAMIENTOS": 2217888,
+        "SERVICIO DE ENERGÍA": 484837.6849059313,
+        "GAS PROPANO": 18420.463365960277,
+        "SERVICIO DE ASEO": 444982.3669874096,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 748260.872374798
+      }
+    },
+    {
+      "id": "2026-10-14",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "QUIRÓFANOS OTORRINOLARINGOLOGÍA",
+      "rrhh": 2278950.8900000006,
+      "gastosGenerales": 1788115.0966196898,
+      "insumos": 629356.5347758887,
+      "directos": 4696422.521395579,
+      "indirectos": 3378089.482525864,
+      "total": 8074512.003921444,
+      "productionDetails": {
+        "Intervencion quirurgica": 5
+      },
+      "productionTotal": 5,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 3838,
+        "MATERIAL MEDICO QUIRURGICO": 513289,
+        "MATERIALES DE CURACIÓN": 4222,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 972,
+        "MATERIALES Y ELEMENTOS DE ASEO": 4375,
+        "MEDICAMENTOS": 85971,
+        "OTROS INSUMOS Y MATERIALES": 15532.534775888716,
+        "PRODUCTOS QUÍMICOS": 1157
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 2014821.0600000008,
+        "Horas Extras": 46879.81000000001,
+        "Asignación de Zona": 217250.0199999998
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 6310.7089855905015,
+        "ARRENDAMIENTOS": 85303,
+        "SERVICIO DE ENERGÍA": 484837.6849059313,
+        "GAS PROPANO": 18420.463365960277,
+        "SERVICIO DE ASEO": 444982.3669874096,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 748260.872374798
+      }
+    },
+    {
+      "id": "2026-10-16",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "QUIRÓFANOS TRAUMATOLOGÍA Y ORTOPEDIA",
+      "rrhh": 21451973.078516103,
+      "gastosGenerales": 3366228.09661969,
+      "insumos": 25535365.681143735,
+      "directos": 50353566.85627953,
+      "indirectos": 19413012.29799013,
+      "total": 69766579.15426967,
+      "productionDetails": {
+        "Intervencion quirurgica": 39
+      },
+      "productionTotal": 39,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 29935,
+        "MATERIAL DE OSTEOSÍNTESIS Y PRÓTESIS": 20626397,
+        "MATERIAL MEDICO QUIRURGICO": 4003651,
+        "MATERIALES DE CURACIÓN": 32931,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 7578.2425038639885,
+        "MATERIALES Y ELEMENTOS DE ASEO": 34121.99513137558,
+        "MEDICAMENTOS": 670576.6722565623,
+        "OTROS INSUMOS Y MATERIALES": 121153.77125193199,
+        "PRODUCTOS QUÍMICOS": 9021
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 19223155.207103137,
+        "Horas Extras": 281278.86,
+        "Asignación de Zona": 1947539.0114129689
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 6310.7089855905015,
+        "ARRENDAMIENTOS": 1663416,
+        "SERVICIO DE ENERGÍA": 484837.6849059313,
+        "GAS PROPANO": 18420.463365960277,
+        "SERVICIO DE ASEO": 444982.3669874096,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 748260.872374798
+      }
+    },
+    {
+      "id": "2026-10-17",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "QUIRÓFANOS UROLOGÍA",
+      "rrhh": 8299591.435865923,
+      "gastosGenerales": 2427891.0966196894,
+      "insumos": 1384580.1921174633,
+      "directos": 12112062.724603076,
+      "indirectos": 4789169.587964983,
+      "total": 16901232.312568057,
+      "productionDetails": {
+        "Intervencion quirurgica": 11
+      },
+      "productionTotal": 11,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 8443,
+        "MATERIAL MEDICO QUIRURGICO": 1129235,
+        "MATERIALES DE CURACIÓN": 9288,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 2137.453013910356,
+        "MATERIALES Y ELEMENTOS DE ASEO": 9624.152472952086,
+        "MEDICAMENTOS": 189137.01012364577,
+        "OTROS INSUMOS Y MATERIALES": 34171.57650695518,
+        "PRODUCTOS QUÍMICOS": 2544
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 7462835.522296711,
+        "Horas Extras": 93759.62000000002,
+        "Asignación de Zona": 742996.2935692117
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 6310.7089855905015,
+        "ARRENDAMIENTOS": 725079,
+        "SERVICIO DE ENERGÍA": 484837.6849059313,
+        "GAS PROPANO": 18420.463365960277,
+        "SERVICIO DE ASEO": 444982.3669874096,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 748260.872374798
+      }
+    },
+    {
+      "id": "2026-10-18",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "QUIRÓFANOS CIRUGÍA PLÁSTICA",
+      "rrhh": 4557901.780000001,
+      "gastosGenerales": 2299936.0966196894,
+      "insumos": 1258710.1746522393,
+      "directos": 8116548.05127193,
+      "indirectos": 5954597.920115012,
+      "total": 14071145.971386943,
+      "productionDetails": {
+        "Intervencion quirurgica": 10
+      },
+      "productionTotal": 10,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 7676,
+        "MATERIAL MEDICO QUIRURGICO": 1026577,
+        "MATERIALES DE CURACIÓN": 8444,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 1943.1391035548688,
+        "MATERIALES Y ELEMENTOS DE ASEO": 8749.229520865534,
+        "MEDICAMENTOS": 171942.7364760416,
+        "OTROS INSUMOS Y MATERIALES": 31065.069551777433,
+        "PRODUCTOS QUÍMICOS": 2313
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 4029642.1200000015,
+        "Horas Extras": 93759.62000000002,
+        "Asignación de Zona": 434500.0399999996
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 6310.7089855905015,
+        "ARRENDAMIENTOS": 597124,
+        "SERVICIO DE ENERGÍA": 484837.6849059313,
+        "GAS PROPANO": 18420.463365960277,
+        "SERVICIO DE ASEO": 444982.3669874096,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 748260.872374798
+      }
+    },
+    {
+      "id": "2026-10-19",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "UNIDAD DE CUIDADOS INTENSIVOS ADULTOS",
+      "rrhh": 88998318.16608316,
+      "gastosGenerales": 10877227.573012201,
+      "insumos": 6678502,
+      "directos": 106554047.73909536,
+      "indirectos": 55898655.07138604,
+      "total": 162452702.8104814,
+      "productionDetails": {
+        "Transferencia": 32,
+        "DCO": 228,
+        "Egreso": 2,
+        "N. Camas": 5
+      },
+      "productionTotal": 2,
+      "insumosBreakdown": {
+        "MATERIAL DE ODONTOLOGÍA": 41126,
+        "MATERIAL MEDICO QUIRURGICO": 4807296,
+        "MATERIALES DE CURACIÓN": 406606,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 54031,
+        "MATERIALES Y ELEMENTOS DE ASEO": 211256,
+        "MEDICAMENTOS": 979171,
+        "OTROS INSUMOS Y MATERIALES": 121449,
+        "PRODUCTOS QUÍMICOS": 57567
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 78990471.5842582,
+        "Horas Extras": 1993846.4000000001,
+        "Asignación de Zona": 8014000.181824957
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 14249.988031978553,
+        "ARRENDAMIENTOS": 5613584,
+        "COMPRA DE OTROS SERVICIOS": 257149,
+        "SERVICIO DE ENERGÍA": 1094794.772368232,
+        "GAS PROPANO": 41594.59469732966,
+        "MANTENIMIENTO MAQUINARIA Y EQUIPO": 1161435,
+        "SERVICIO DE ASEO": 1004798.8931973766,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 1689621.3247172858
+      }
+    },
+    {
+      "id": "2026-10-20",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "UNIDAD DE TRATAMIENTO INTENSIVO ADULTO",
+      "rrhh": 42696356.78444444,
+      "gastosGenerales": 16254294.29095394,
+      "insumos": 4946623,
+      "directos": 63897274.07539838,
+      "indirectos": 49463456.20182982,
+      "total": 113360730.2772282,
+      "productionDetails": {
+        "Transferencia": 10,
+        "DCO": 411,
+        "Egreso": 4,
+        "N. Camas": 7
+      },
+      "productionTotal": 4,
+      "insumosBreakdown": {
+        "MATERIAL DE ODONTOLOGÍA": 23134,
+        "MATERIAL MEDICO QUIRURGICO": 2704104,
+        "MATERIALES DE CURACIÓN": 228716,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 30392,
+        "MATERIALES Y ELEMENTOS DE ASEO": 118831,
+        "MEDICAMENTOS": 1740750,
+        "OTROS INSUMOS Y MATERIALES": 68315,
+        "PRODUCTOS QUÍMICOS": 32381
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 38000669.471111104,
+        "Horas Extras": 1121538.5999999999,
+        "Asignación de Zona": 3574148.713333334
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 37966.03954234286,
+        "ARRENDAMIENTOS": 4410673,
+        "COMPRA DE OTROS SERVICIOS": 437849,
+        "SERVICIO DE ENERGÍA": 2916846.0720953615,
+        "GAS PROPANO": 110819.88444359973,
+        "MANTENIMIENTO MAQUINARIA Y EQUIPO": 1161435,
+        "SERVICIO DE ASEO": 2677071.336875868,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 4501633.957996769
+      }
+    },
+    {
+      "id": "2026-10-21",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "EMERGENCIAS GINECO OBSTÉTRICAS",
+      "rrhh": 51856150.96413901,
+      "gastosGenerales": 3501750.6825646847,
+      "insumos": 3650430,
+      "directos": 59008331.64670369,
+      "indirectos": 23488262.72875575,
+      "total": 82496594.37545943,
+      "productionDetails": {
+        "Atención": 706
+      },
+      "productionTotal": 706,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 868700,
+        "MATERIAL MEDICO QUIRURGICO": 130872,
+        "MATERIALES Y ELEMENTOS DE ASEO": 3566,
+        "MEDICAMENTOS": 2647292
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 45373146.22949788,
+        "Horas Extras": 122334.3768844221,
+        "Asignación de Zona": 6360670.357756706
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 12977.66767198047,
+        "SERVICIO DE ENERGÍA": 997045.2391210685,
+        "GAS PROPANO": 37880.7915993538,
+        "SERVICIO DE ASEO": 915084.7063047537,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 1538762.2778675281
+      }
+    },
+    {
+      "id": "2026-10-23",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "EMERGENCIAS",
+      "rrhh": 321613570.6597115,
+      "gastosGenerales": 17083050.3886685,
+      "insumos": 36007348,
+      "directos": 374703969.04837996,
+      "indirectos": 232741118.84691656,
+      "total": 607445087.8952966,
+      "productionDetails": {
+        "Atención": 2926
+      },
+      "productionTotal": 2926,
+      "insumosBreakdown": {
+        "MATERIAL DE OSTEOSÍNTESIS Y PRÓTESIS": 13759,
+        "MATERIAL MEDICO QUIRURGICO": 8818652,
+        "MATERIALES DE CURACIÓN": 575762,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 360061,
+        "MATERIALES Y ELEMENTOS DE ASEO": 163475,
+        "MEDICAMENTOS": 24542719,
+        "OTROS INSUMOS Y MATERIALES": 1371054,
+        "PRODUCTOS QUÍMICOS": 161866
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 274982870.89046323,
+        "Horas Extras": 22018741.713608168,
+        "Asignación de Zona": 24611958.05564013
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 63310.66111350471,
+        "SERVICIO DE ENERGÍA": 4864016.774378859,
+        "GAS PROPANO": 184798.84215527892,
+        "SERVICIO DE ASEO": 4464177.939776916,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 7506746.171243941
+      }
+    },
+    {
+      "id": "2026-10-25",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA MEDICINA INTERNA",
+      "rrhh": 20805949.26499976,
+      "gastosGenerales": 563026.5803339297,
+      "insumos": 22719401.01733586,
+      "directos": 44088376.86266954,
+      "indirectos": 33989004.75013688,
+      "total": 78077381.61280642,
+      "productionDetails": {
+        "Consulta": 685
+      },
+      "productionTotal": 685,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 306460,
+        "MATERIAL MEDICO QUIRURGICO": 1041277,
+        "MATERIALES DE CURACIÓN": 260530.4167763699,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 73796.09829685699,
+        "MATERIALES Y ELEMENTOS DE ASEO": 32085.646857001808,
+        "MEDICAMENTOS": 20848333,
+        "OTROS INSUMOS Y MATERIALES": 150094.6423811091,
+        "PRODUCTOS QUÍMICOS": 6824.213024518677
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 19243725.14727122,
+        "Asignación de Zona": 1562224.1177285379
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 2086.6053903968595,
+        "SERVICIO DE ENERGÍA": 160309.23452534826,
+        "GAS PROPANO": 6090.637080680414,
+        "SERVICIO DE ASEO": 147131.26650390157,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 247408.83683360257
+      }
+    },
+    {
+      "id": "2026-10-26",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA NEUROLOGÍA",
+      "rrhh": 12127401.38547486,
+      "gastosGenerales": 563026.5803339297,
+      "insumos": 27648059.65608853,
+      "directos": 40338487.621897325,
+      "indirectos": 25555620.805645004,
+      "total": 65894108.42754233,
+      "productionDetails": {
+        "Consulta": 255
+      },
+      "productionTotal": 255,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 114084,
+        "MATERIAL MEDICO QUIRURGICO": 387629,
+        "MATERIALES DE CURACIÓN": 96985.7755882837,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 27471.54024189567,
+        "MATERIALES Y ELEMENTOS DE ASEO": 11944.291895672206,
+        "MEDICAMENTOS": 26951530,
+        "OTROS INSUMOS Y MATERIALES": 55874.64789369754,
+        "PRODUCTOS QUÍMICOS": 2540.400468981405
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 11099276.223463688,
+        "Asignación de Zona": 1028125.1620111731
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 2086.6053903968595,
+        "SERVICIO DE ENERGÍA": 160309.23452534826,
+        "GAS PROPANO": 6090.637080680414,
+        "SERVICIO DE ASEO": 147131.26650390157,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 247408.83683360257
+      }
+    },
+    {
+      "id": "2026-10-27",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA CARDIOLOGÍA",
+      "rrhh": 526582.2569832403,
+      "gastosGenerales": 563026.5803339297,
+      "insumos": 4987845.606598651,
+      "directos": 6077454.443915821,
+      "indirectos": 7446258.676253942,
+      "total": 13523713.120169763,
+      "productionDetails": {
+        "Consulta": 30
+      },
+      "productionTotal": 30,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 13422,
+        "MATERIAL MEDICO QUIRURGICO": 45603,
+        "MATERIALES DE CURACIÓN": 11410.091245680434,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 3231.945910811255,
+        "MATERIALES Y ELEMENTOS DE ASEO": 1405.2108112555536,
+        "MEDICAMENTOS": 4905901,
+        "OTROS INSUMOS Y MATERIALES": 6573.487987493829,
+        "PRODUCTOS QUÍMICOS": 298.8706434095771
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 471573.4525139665,
+        "Asignación de Zona": 55008.804469273746
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 2086.6053903968595,
+        "SERVICIO DE ENERGÍA": 160309.23452534826,
+        "GAS PROPANO": 6090.637080680414,
+        "SERVICIO DE ASEO": 147131.26650390157,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 247408.83683360257
+      }
+    },
+    {
+      "id": "2026-10-28",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA DERMATOLOGÍA",
+      "rrhh": 4226227.918994413,
+      "gastosGenerales": 563026.5803339297,
+      "insumos": 586235.1869705446,
+      "directos": 5375489.686298887,
+      "indirectos": 10321007.600710979,
+      "total": 15696497.287009865,
+      "productionDetails": {
+        "Consulta": 62
+      },
+      "productionTotal": 62,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 27738,
+        "MATERIAL MEDICO QUIRURGICO": 94247,
+        "MATERIALES DE CURACIÓN": 23580.855241072895,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 6679.354882343261,
+        "MATERIALES Y ELEMENTOS DE ASEO": 2904.1023432614775,
+        "MEDICAMENTOS": 416883,
+        "OTROS INSUMOS Y MATERIALES": 13585.208507487245,
+        "PRODUCTOS QUÍMICOS": 617.6659963797927
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 3488080.4860335193,
+        "Horas Extras": 654835.5,
+        "Asignación de Zona": 83311.93296089384
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 2086.6053903968595,
+        "SERVICIO DE ENERGÍA": 160309.23452534826,
+        "GAS PROPANO": 6090.637080680414,
+        "SERVICIO DE ASEO": 147131.26650390157,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 247408.83683360257
+      }
+    },
+    {
+      "id": "2026-10-29",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA PSIQUIATRÍA",
+      "rrhh": 116091989.11173184,
+      "gastosGenerales": 10834828.582523672,
+      "insumos": 47066988.16834952,
+      "directos": 173993805.86260504,
+      "indirectos": 74590318.14970806,
+      "total": 248584124.0123131,
+      "productionDetails": {
+        "Consulta": 826
+      },
+      "productionTotal": 826,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 369541,
+        "MATERIAL MEDICO QUIRURGICO": 1255613,
+        "MATERIALES DE CURACIÓN": 314157.84563106793,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 88986.2440776699,
+        "MATERIALES Y ELEMENTOS DE ASEO": 38690.13766990291,
+        "MEDICAMENTOS": 44810781,
+        "OTROS INSUMOS Y MATERIALES": 180990.03592233008,
+        "PRODUCTOS QUÍMICOS": 8228.90504854369
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 107966289.46368715,
+        "Horas Extras": 170991,
+        "Asignación de Zona": 7954708.648044694
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 40154.43056153957,
+        "SERVICIO DE ENERGÍA": 3084975.2692804825,
+        "GAS PROPANO": 117207.62577211822,
+        "SERVICIO DE ASEO": 2831379.738331179,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 4761111.518578352
+      }
+    },
+    {
+      "id": "2026-10-30",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA ENDOCRINOLOGÍA",
+      "rrhh": 5074790.882681564,
+      "gastosGenerales": 563026.5803339297,
+      "insumos": 2914490.780455817,
+      "directos": 8552308.243471311,
+      "indirectos": 2623628.6902033747,
+      "total": 11175936.933674686,
+      "productionDetails": {
+        "Consulta": 93
+      },
+      "productionTotal": 93,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 41607,
+        "MATERIAL MEDICO QUIRURGICO": 141370,
+        "MATERIALES DE CURACIÓN": 35371.28286160935,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 10019.032323514892,
+        "MATERIALES Y ELEMENTOS DE ASEO": 4356.153514892217,
+        "MEDICAMENTOS": 2660463,
+        "OTROS INSUMOS Y MATERIALES": 20377.812761230867,
+        "PRODUCTOS QUÍMICOS": 926.498994569689
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 4352242.324022346,
+        "Asignación de Zona": 722548.5586592179
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 2086.6053903968595,
+        "SERVICIO DE ENERGÍA": 160309.23452534826,
+        "GAS PROPANO": 6090.637080680414,
+        "SERVICIO DE ASEO": 147131.26650390157,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 247408.83683360257
+      }
+    },
+    {
+      "id": "2026-10-32",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA GASTROENTEROLOGÍA",
+      "rrhh": 1027667.8659217877,
+      "gastosGenerales": 563026.5803339297,
+      "insumos": 2011904.8426394602,
+      "directos": 3602599.2888951777,
+      "indirectos": 1389613.9777939548,
+      "total": 4992213.266689133,
+      "productionDetails": {
+        "Consulta": 12
+      },
+      "productionTotal": 12,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 5369,
+        "MATERIAL MEDICO QUIRURGICO": 18241,
+        "MATERIALES DE CURACIÓN": 4564.036498272173,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 1292.778364324502,
+        "MATERIALES Y ELEMENTOS DE ASEO": 562.0843245022214,
+        "MEDICAMENTOS": 1979127,
+        "OTROS INSUMOS Y MATERIALES": 2629.3951949975312,
+        "PRODUCTOS QUÍMICOS": 119.54825736383083
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 946804.4245810056,
+        "Asignación de Zona": 80863.44134078213
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 2086.6053903968595,
+        "SERVICIO DE ENERGÍA": 160309.23452534826,
+        "GAS PROPANO": 6090.637080680414,
+        "SERVICIO DE ASEO": 147131.26650390157,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 247408.83683360257
+      }
+    },
+    {
+      "id": "2026-10-33",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "PROGRAMA MANEJO DEL DOLOR",
+      "rrhh": 10769597,
+      "gastosGenerales": 1071123.7381962566,
+      "insumos": 4040363.9543129834,
+      "directos": 15881084.69250924,
+      "indirectos": 6317671.405579987,
+      "total": 22198756.098089226,
+      "productionDetails": {
+        "Consulta": 156
+      },
+      "productionTotal": 156,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 69792,
+        "MATERIAL MEDICO QUIRURGICO": 237138,
+        "MATERIALES DE CURACIÓN": 59332.47447753826,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 16806.118736218526,
+        "MATERIALES Y ELEMENTOS DE ASEO": 7307.096218528879,
+        "MEDICAMENTOS": 3614252,
+        "OTROS INSUMOS Y MATERIALES": 34182.13753496791,
+        "PRODUCTOS QUÍMICOS": 1554.127345729801
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 9494897,
+        "Horas Extras": 424331,
+        "Asignación de Zona": 850369
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 3969.6395231940255,
+        "SERVICIO DE ENERGÍA": 304978.54373115033,
+        "GAS PROPANO": 11587.065665684691,
+        "SERVICIO DE ASEO": 279908.2631049835,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 470680.22617124394
+      }
+    },
+    {
+      "id": "2026-10-34",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA SALUD OCUPACIONAL",
+      "rrhh": 6766530,
+      "gastosGenerales": 563026.5803339297,
+      "insumos": 1817176.321907191,
+      "directos": 9146732.902241122,
+      "indirectos": 5688246.576221212,
+      "total": 14834979.478462335,
+      "productionDetails": {
+        "Consulta": 433
+      },
+      "productionTotal": 433,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 193718,
+        "MATERIAL MEDICO QUIRURGICO": 658209,
+        "MATERIALES DE CURACIÓN": 164685.65031265427,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 46647.75264604245,
+        "MATERIALES Y ELEMENTOS DE ASEO": 20281.87604245516,
+        "MEDICAMENTOS": 634443,
+        "OTROS INSUMOS Y MATERIALES": 94877.34328616092,
+        "PRODUCTOS QUÍMICOS": 4313.699619878229
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 5074848,
+        "Horas Extras": 1351763,
+        "Asignación de Zona": 339919
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 2086.6053903968595,
+        "SERVICIO DE ENERGÍA": 160309.23452534826,
+        "GAS PROPANO": 6090.637080680414,
+        "SERVICIO DE ASEO": 147131.26650390157,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 247408.83683360257
+      }
+    },
+    {
+      "id": "2026-10-35",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA ANESTESIOLOGIA",
+      "rrhh": 9226522.458100557,
+      "gastosGenerales": 563026.5803339297,
+      "insumos": 125659.73773243376,
+      "directos": 9915208.776166921,
+      "indirectos": 2823095.968769293,
+      "total": 12738304.744936215,
+      "productionDetails": {
+        "Consulta": 20
+      },
+      "productionTotal": 20,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 8948,
+        "MATERIAL MEDICO QUIRURGICO": 30402,
+        "MATERIALES DE CURACIÓN": 7606.72749712029,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 2154.6306072075035,
+        "MATERIALES Y ELEMENTOS DE ASEO": 936.8072075037024,
+        "MEDICAMENTOS": 71030,
+        "OTROS INSUMOS Y MATERIALES": 4382.325324995885,
+        "PRODUCTOS QUÍMICOS": 199.24709560638473
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 8205824.715083798,
+        "Asignación de Zona": 1020697.7430167599
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 2086.6053903968595,
+        "SERVICIO DE ENERGÍA": 160309.23452534826,
+        "GAS PROPANO": 6090.637080680414,
+        "SERVICIO DE ASEO": 147131.26650390157,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 247408.83683360257
+      }
+    },
+    {
+      "id": "2026-10-37",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA DE INMUNOLOGÍA",
+      "rrhh": 5302664.044692738,
+      "gastosGenerales": 563026.5803339297,
+      "insumos": 19694642.941199604,
+      "directos": 25560333.566226274,
+      "indirectos": 8224031.5307787135,
+      "total": 33784365.09700499,
+      "productionDetails": {
+        "Consulta": 157
+      },
+      "productionTotal": 157,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 70240,
+        "MATERIAL MEDICO QUIRURGICO": 238658,
+        "MATERIALES DE CURACIÓN": 59712.81085239427,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 16913.850266578902,
+        "MATERIALES Y ELEMENTOS DE ASEO": 7353.936578904064,
+        "MEDICAMENTOS": 19265799,
+        "OTROS INSUMOS Y MATERIALES": 34401.2538012177,
+        "PRODUCTOS QUÍMICOS": 1564.08970051012
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 4846088.312849162,
+        "Asignación de Zona": 456575.7318435755
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 2086.6053903968595,
+        "SERVICIO DE ENERGÍA": 160309.23452534826,
+        "GAS PROPANO": 6090.637080680414,
+        "SERVICIO DE ASEO": 147131.26650390157,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 247408.83683360257
+      }
+    },
+    {
+      "id": "2026-10-38",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA MEDICINA FAMILIAR",
+      "rrhh": 977666.5921787709,
+      "gastosGenerales": 563026.5803339297,
+      "insumos": 2454619.1869705445,
+      "directos": 3995312.3594832453,
+      "indirectos": 2084717.0090738062,
+      "total": 6080029.368557052,
+      "productionDetails": {
+        "Consulta": 62
+      },
+      "productionTotal": 62,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 27738,
+        "MATERIAL MEDICO QUIRURGICO": 94247,
+        "MATERIALES DE CURACIÓN": 23580.855241072895,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 6679.354882343261,
+        "MATERIALES Y ELEMENTOS DE ASEO": 2904.1023432614775,
+        "MEDICAMENTOS": 2285267,
+        "OTROS INSUMOS Y MATERIALES": 13585.208507487245,
+        "PRODUCTOS QUÍMICOS": 617.6659963797927
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 894541.7877094971,
+        "Asignación de Zona": 83124.80446927373
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 2086.6053903968595,
+        "SERVICIO DE ENERGÍA": 160309.23452534826,
+        "GAS PROPANO": 6090.637080680414,
+        "SERVICIO DE ASEO": 147131.26650390157,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 247408.83683360257
+      }
+    },
+    {
+      "id": "2026-10-39",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA CIRUGÍA GENERAL",
+      "rrhh": 4206374.082567939,
+      "gastosGenerales": 563026.5803339297,
+      "insumos": 1857014.374360704,
+      "directos": 6626415.037262572,
+      "indirectos": 4343598.5777056515,
+      "total": 10970013.614968223,
+      "productionDetails": {
+        "Consulta": 429
+      },
+      "productionTotal": 429,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 191929,
+        "MATERIAL MEDICO QUIRURGICO": 652128,
+        "MATERIALES DE CURACIÓN": 163164.3048132302,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 46216.82652460095,
+        "MATERIALES Y ELEMENTOS DE ASEO": 20094.514600954415,
+        "MEDICAMENTOS": 685207,
+        "OTROS INSUMOS Y MATERIALES": 94000.87822116175,
+        "PRODUCTOS QUÍMICOS": 4273.850200756952
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 3691828.8271943945,
+        "Asignación de Zona": 514545.2553735442
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 2086.6053903968595,
+        "SERVICIO DE ENERGÍA": 160309.23452534826,
+        "GAS PROPANO": 6090.637080680414,
+        "SERVICIO DE ASEO": 147131.26650390157,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 247408.83683360257
+      }
+    },
+    {
+      "id": "2026-10-40",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA UROLOGÍA",
+      "rrhh": 4203156.782495344,
+      "gastosGenerales": 563026.5803339297,
+      "insumos": 9236970.403551092,
+      "directos": 14003153.766380366,
+      "indirectos": 20656044.244924653,
+      "total": 34659198.01130502,
+      "productionDetails": {
+        "Consulta": 198
+      },
+      "productionTotal": 198,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 88583,
+        "MATERIAL MEDICO QUIRURGICO": 300982,
+        "MATERIALES DE CURACIÓN": 75306.60222149086,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 21330.843011354285,
+        "MATERIALES Y ELEMENTOS DE ASEO": 9274.391354286654,
+        "MEDICAMENTOS": 8696136,
+        "OTROS INSUMOS Y MATERIALES": 43385.020717459265,
+        "PRODUCTOS QUÍMICOS": 1972.5462465032087
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 3861556.228243327,
+        "Asignación de Zona": 341600.55425201735
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 2086.6053903968595,
+        "SERVICIO DE ENERGÍA": 160309.23452534826,
+        "GAS PROPANO": 6090.637080680414,
+        "SERVICIO DE ASEO": 147131.26650390157,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 247408.83683360257
+      }
+    },
+    {
+      "id": "2026-10-41",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA OFTALMOLOGÍA",
+      "rrhh": 5947255.173335346,
+      "gastosGenerales": 563026.5803339297,
+      "insumos": 5521877.898895836,
+      "directos": 12032159.652565112,
+      "indirectos": 15533764.77430665,
+      "total": 27565924.42687176,
+      "productionDetails": {
+        "Consulta": 389
+      },
+      "productionTotal": 389,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 174033,
+        "MATERIAL MEDICO QUIRURGICO": 591323,
+        "MATERIALES DE CURACIÓN": 147950.84981898963,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 41907.56531018594,
+        "MATERIALES Y ELEMENTOS DE ASEO": 18220.90018594701,
+        "MEDICAMENTOS": 4459331,
+        "OTROS INSUMOS Y MATERIALES": 85236.22757116998,
+        "PRODUCTOS QUÍMICOS": 3875.356009544183
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 5459029.252423373,
+        "Horas Extras": 32427,
+        "Asignación de Zona": 455798.92091197346
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 2086.6053903968595,
+        "SERVICIO DE ENERGÍA": 160309.23452534826,
+        "GAS PROPANO": 6090.637080680414,
+        "SERVICIO DE ASEO": 147131.26650390157,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 247408.83683360257
+      }
+    },
+    {
+      "id": "2026-10-42",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA OTORRINOLARINGOLOGÍA",
+      "rrhh": 2185719.294972067,
+      "gastosGenerales": 563026.5803339297,
+      "insumos": 1119864.2952608194,
+      "directos": 3868610.170566816,
+      "indirectos": 7343880.421003889,
+      "total": 11212490.591570705,
+      "productionDetails": {
+        "Consulta": 130
+      },
+      "productionTotal": 130,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 58160,
+        "MATERIAL MEDICO QUIRURGICO": 197614,
+        "MATERIALES DE CURACIÓN": 49443.72873128188,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 14005.098946848773,
+        "MATERIALES Y ELEMENTOS DE ASEO": 6089.246848774065,
+        "MEDICAMENTOS": 764772,
+        "OTROS INSUMOS Y MATERIALES": 28485.114612473255,
+        "PRODUCTOS QUÍMICOS": 1295.1061214415008
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 2004921.605027933,
+        "Asignación de Zona": 180797.6899441341
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 2086.6053903968595,
+        "SERVICIO DE ENERGÍA": 160309.23452534826,
+        "GAS PROPANO": 6090.637080680414,
+        "SERVICIO DE ASEO": 147131.26650390157,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 247408.83683360257
+      }
+    },
+    {
+      "id": "2026-10-45",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA DE TRAUMATOLOGÍA",
+      "rrhh": 12481865.177396622,
+      "gastosGenerales": 563026.5803339297,
+      "insumos": 3843910.8498255713,
+      "directos": 16888802.607556123,
+      "indirectos": 11089730.11364039,
+      "total": 27978532.721196514,
+      "productionDetails": {
+        "Consulta": 469
+      },
+      "productionTotal": 469,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 209824,
+        "MATERIAL DE OSTEOSÍNTESIS Y PRÓTESIS": 1821652,
+        "MATERIAL MEDICO QUIRURGICO": 712932,
+        "MATERIALES DE CURACIÓN": 178377.75980747078,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 50526.08773901596,
+        "MATERIALES Y ELEMENTOS DE ASEO": 21968.129015961822,
+        "MEDICAMENTOS": 741193,
+        "OTROS INSUMOS Y MATERIALES": 102765.52887115351,
+        "PRODUCTOS QUÍMICOS": 4672.344391969722
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 11528199.126495514,
+        "Asignación de Zona": 953666.0509011083
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 2086.6053903968595,
+        "SERVICIO DE ENERGÍA": 160309.23452534826,
+        "GAS PROPANO": 6090.637080680414,
+        "SERVICIO DE ASEO": 147131.26650390157,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 247408.83683360257
+      }
+    },
+    {
+      "id": "2026-10-46",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA PEDIATRÍA GENERAL",
+      "rrhh": 8797686.720638828,
+      "gastosGenerales": 563026.5803339297,
+      "insumos": 4326329.226730294,
+      "directos": 13687042.52770305,
+      "indirectos": 6643980.046419572,
+      "total": 20331022.574122623,
+      "productionDetails": {
+        "Consulta": 364
+      },
+      "productionTotal": 364,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 162849,
+        "MATERIAL MEDICO QUIRURGICO": 553321,
+        "MATERIALES DE CURACIÓN": 138442.44044758927,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 39214.27705117656,
+        "MATERIALES Y ELEMENTOS DE ASEO": 17049.891176567384,
+        "MEDICAMENTOS": 3332068,
+        "OTROS INSUMOS Y MATERIALES": 79758.32091492512,
+        "PRODUCTOS QUÍMICOS": 3626.297140036202
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 7800003.373733548,
+        "Asignación de Zona": 997683.3469052805
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 2086.6053903968595,
+        "SERVICIO DE ENERGÍA": 160309.23452534826,
+        "GAS PROPANO": 6090.637080680414,
+        "SERVICIO DE ASEO": 147131.26650390157,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 247408.83683360257
+      }
+    },
+    {
+      "id": "2026-10-47",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA NEUROLOGÍA PEDIÁTRICA",
+      "rrhh": 1281553.2402234636,
+      "gastosGenerales": 563026.5803339297,
+      "insumos": 4454759.400167846,
+      "directos": 6299339.220725239,
+      "indirectos": 2668392.623344582,
+      "total": 8967731.844069822,
+      "productionDetails": {
+        "Consulta": 122
+      },
+      "productionTotal": 122,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 54581,
+        "MATERIAL MEDICO QUIRURGICO": 185454,
+        "MATERIALES DE CURACIÓN": 46401.03773243376,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 13143.246703965771,
+        "MATERIALES Y ELEMENTOS DE ASEO": 5714.523965772585,
+        "MEDICAMENTOS": 4121518,
+        "OTROS INSUMOS Y MATERIALES": 26732.184482474902,
+        "PRODUCTOS QUÍMICOS": 1215.4072831989467
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 1160949.810055866,
+        "Asignación de Zona": 120603.43016759776
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 2086.6053903968595,
+        "SERVICIO DE ENERGÍA": 160309.23452534826,
+        "GAS PROPANO": 6090.637080680414,
+        "SERVICIO DE ASEO": 147131.26650390157,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 247408.83683360257
+      }
+    },
+    {
+      "id": "2026-10-48",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA TRAUMATOLOGÍA PEDIÁTRICA",
+      "rrhh": 2555617.0726256985,
+      "gastosGenerales": 563026.5803339297,
+      "insumos": 571328.2986440678,
+      "directos": 3689971.951603696,
+      "indirectos": 2099891.550045271,
+      "total": 5789863.501648967,
+      "productionDetails": {
+        "Consulta": 206
+      },
+      "productionTotal": 206,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 92162,
+        "MATERIAL MEDICO QUIRURGICO": 313143,
+        "MATERIALES DE CURACIÓN": 78349.29322033898,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 22192.695254237286,
+        "MATERIALES Y ELEMENTOS DE ASEO": 9649.114237288135,
+        "MEDICAMENTOS": 8642,
+        "OTROS INSUMOS Y MATERIALES": 45137.95084745762,
+        "PRODUCTOS QUÍMICOS": 2052.2450847457626
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 2343281.4301675977,
+        "Asignación de Zona": 212335.64245810057
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 2086.6053903968595,
+        "SERVICIO DE ENERGÍA": 160309.23452534826,
+        "GAS PROPANO": 6090.637080680414,
+        "SERVICIO DE ASEO": 147131.26650390157,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 247408.83683360257
+      }
+    },
+    {
+      "id": "2026-10-49",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA CIRUGÍA PEDIÁTRICA",
+      "rrhh": 4736613.986490604,
+      "gastosGenerales": 563026.5803339297,
+      "insumos": 472186.00676649663,
+      "directos": 5771826.57359103,
+      "indirectos": 1695290.1769448947,
+      "total": 7467116.750535925,
+      "productionDetails": {
+        "Consulta": 152
+      },
+      "productionTotal": 152,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 68003,
+        "MATERIAL MEDICO QUIRURGICO": 231057,
+        "MATERIALES DE CURACIÓN": 57811.1289781142,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 16375.192614777026,
+        "MATERIALES Y ELEMENTOS DE ASEO": 7119.7347770281385,
+        "MEDICAMENTOS": 57000,
+        "OTROS INSUMOS Y MATERIALES": 33305.67246996873,
+        "PRODUCTOS QUÍMICOS": 1514.277926608524
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 4303328.007821228,
+        "Asignación de Zona": 433285.9786693753
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 2086.6053903968595,
+        "SERVICIO DE ENERGÍA": 160309.23452534826,
+        "GAS PROPANO": 6090.637080680414,
+        "SERVICIO DE ASEO": 147131.26650390157,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 247408.83683360257
+      }
+    },
+    {
+      "id": "2026-10-50",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA GINECOLOGICA",
+      "rrhh": 21359912.204346765,
+      "gastosGenerales": 563026.5803339297,
+      "insumos": 3641641.6628550272,
+      "directos": 25564580.447535723,
+      "indirectos": 32413850.70667616,
+      "total": 57978431.15421188,
+      "productionDetails": {
+        "Consulta": 407
+      },
+      "productionTotal": 407,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 182086,
+        "MATERIAL MEDICO QUIRURGICO": 618685,
+        "MATERIALES DE CURACIÓN": 154796.9045663979,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 43846.732856672694,
+        "MATERIALES Y ELEMENTOS DE ASEO": 19064.026672700344,
+        "MEDICAMENTOS": 2529928,
+        "OTROS INSUMOS Y MATERIALES": 89180.32036366627,
+        "PRODUCTOS QUÍMICOS": 4054.678395589929
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 19062028.891841758,
+        "Asignación de Zona": 2297883.3125050054
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 2086.6053903968595,
+        "SERVICIO DE ENERGÍA": 160309.23452534826,
+        "GAS PROPANO": 6090.637080680414,
+        "SERVICIO DE ASEO": 147131.26650390157,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 247408.83683360257
+      }
+    },
+    {
+      "id": "2026-10-51",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA CIRUGÍA DIGESTIVA",
+      "rrhh": 2229945.3854748607,
+      "gastosGenerales": 563026.5803339297,
+      "insumos": 330715.1214036531,
+      "directos": 3123687.0872124434,
+      "indirectos": 947188.0544152125,
+      "total": 4070875.141627656,
+      "productionDetails": {
+        "Consulta": 67
+      },
+      "productionTotal": 67,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 29975,
+        "MATERIAL MEDICO QUIRURGICO": 101847,
+        "MATERIALES DE CURACIÓN": 25482.53711535297,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 7218.012534145137,
+        "MATERIALES Y ELEMENTOS DE ASEO": 3138.304145137403,
+        "MEDICAMENTOS": 147706,
+        "OTROS INSUMOS Y MATERIALES": 14680.789838736217,
+        "PRODUCTOS QUÍMICOS": 667.4777702813889
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 2059142.1787709498,
+        "Asignación de Zona": 170803.20670391063
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 2086.6053903968595,
+        "SERVICIO DE ENERGÍA": 160309.23452534826,
+        "GAS PROPANO": 6090.637080680414,
+        "SERVICIO DE ASEO": 147131.26650390157,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 247408.83683360257
+      }
+    },
+    {
+      "id": "2026-10-52",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA OBSTETRICIA",
+      "rrhh": 6211895.66480447,
+      "gastosGenerales": 563026.5803339297,
+      "insumos": 1271569.6823152872,
+      "directos": 8046491.9274536865,
+      "indirectos": 11640526.57983417,
+      "total": 19687018.507287856,
+      "productionDetails": {
+        "Consulta": 253
+      },
+      "productionTotal": 253,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 113189,
+        "MATERIAL MEDICO QUIRURGICO": 384588,
+        "MATERIALES DE CURACIÓN": 96225.10283857166,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 27256.07718117492,
+        "MATERIALES Y ELEMENTOS DE ASEO": 11850.611174921836,
+        "MEDICAMENTOS": 580504,
+        "OTROS INSUMOS Y MATERIALES": 55436.41536119795,
+        "PRODUCTOS QUÍMICOS": 2520.4757594207667
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 5477442.458100559,
+        "Asignación de Zona": 734453.2067039106
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 2086.6053903968595,
+        "SERVICIO DE ENERGÍA": 160309.23452534826,
+        "GAS PROPANO": 6090.637080680414,
+        "SERVICIO DE ASEO": 147131.26650390157,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 247408.83683360257
+      }
+    },
+    {
+      "id": "2026-10-53",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA DE MASTOLOGÍA",
+      "rrhh": 7491020.648044692,
+      "gastosGenerales": 563026.5803339297,
+      "insumos": 871939.6886621688,
+      "directos": 8925986.917040791,
+      "indirectos": 3017515.6349361115,
+      "total": 11943502.551976902,
+      "productionDetails": {
+        "Consulta": 100
+      },
+      "productionTotal": 100,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 44739,
+        "MATERIAL MEDICO QUIRURGICO": 152011,
+        "MATERIALES DE CURACIÓN": 38033.637485601444,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 10773.153036037518,
+        "MATERIALES Y ELEMENTOS DE ASEO": 4684.036037518512,
+        "MEDICAMENTOS": 598791,
+        "OTROS INSUMOS Y MATERIALES": 21911.626624979428,
+        "PRODUCTOS QUÍMICOS": 996.2354780319237
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 7267317.184357542,
+        "Asignación de Zona": 223703.46368715083
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 2086.6053903968595,
+        "SERVICIO DE ENERGÍA": 160309.23452534826,
+        "GAS PROPANO": 6090.637080680414,
+        "SERVICIO DE ASEO": 147131.26650390157,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 247408.83683360257
+      }
+    },
+    {
+      "id": "2026-10-54",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "QUIRÓFANO AMBULATORIO DE EMERGENCIA",
+      "rrhh": 27589541.4611732,
+      "gastosGenerales": 3280925.09661969,
+      "insumos": 4027871.6193508445,
+      "directos": 34898338.17714374,
+      "indirectos": 12177886.652928283,
+      "total": 47076224.83007202,
+      "productionDetails": {
+        "Intervencion quirurgica": 32
+      },
+      "productionTotal": 32,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 24562,
+        "MATERIAL MEDICO QUIRURGICO": 3285047,
+        "MATERIALES DE CURACIÓN": 27020,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 6218.04513137558,
+        "MATERIALES Y ELEMENTOS DE ASEO": 27997.534466769706,
+        "MEDICAMENTOS": 550216.7567233332,
+        "OTROS INSUMOS Y MATERIALES": 99408.22256568779,
+        "PRODUCTOS QUÍMICOS": 7402.0604636785165
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 24391888.417318452,
+        "Horas Extras": 234399.04999999996,
+        "Asignación de Zona": 2963253.993854746
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 6310.7089855905015,
+        "ARRENDAMIENTOS": 1578113,
+        "SERVICIO DE ENERGÍA": 484837.6849059313,
+        "GAS PROPANO": 18420.463365960277,
+        "SERVICIO DE ASEO": 444982.3669874096,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 748260.872374798
+      }
+    },
+    {
+      "id": "2026-10-55",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "QUIRÓFANOS MAYOR AMBULATORIA",
+      "rrhh": 85512136.91971856,
+      "gastosGenerales": 8612387.09661969,
+      "insumos": 24796587.375378635,
+      "directos": 118921111.3917169,
+      "indirectos": 47138266.39643426,
+      "total": 166059377.78815114,
+      "productionDetails": {
+        "Intervencion quirurgica": 197
+      },
+      "productionTotal": 197,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 151211,
+        "MATERIAL MEDICO QUIRURGICO": 20223572,
+        "MATERIALES DE CURACIÓN": 166342,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 38279.84034003092,
+        "MATERIALES Y ELEMENTOS DE ASEO": 172359.821561051,
+        "MEDICAMENTOS": 3387271.9085780196,
+        "OTROS INSUMOS Y MATERIALES": 611981.8701700154,
+        "PRODUCTOS QUÍMICOS": 45568.934729520864
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 75993379.80741706,
+        "Horas Extras": 1406394.2999999998,
+        "Asignación de Zona": 8112362.812301502
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 6310.7089855905015,
+        "ARRENDAMIENTOS": 6909575,
+        "SERVICIO DE ENERGÍA": 484837.6849059313,
+        "GAS PROPANO": 18420.463365960277,
+        "SERVICIO DE ASEO": 444982.3669874096,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 748260.872374798
+      }
+    },
+    {
+      "id": "2026-10-56",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "QUIROFANO MAYOR AMBULATORIO OFTALMOLOGÍA",
+      "rrhh": 37038336.02378379,
+      "gastosGenerales": 6010634.09661969,
+      "insumos": 12964714.181035532,
+      "directos": 56013684.30143901,
+      "indirectos": 24254099.5128672,
+      "total": 80267783.81430621,
+      "productionDetails": {
+        "Intervencion quirurgica": 103
+      },
+      "productionTotal": 103,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 79060,
+        "MATERIAL MEDICO QUIRURGICO": 10573746,
+        "MATERIALES DE CURACIÓN": 86971,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 20014.33276661515,
+        "MATERIALES Y ELEMENTOS DE ASEO": 90117.06406491499,
+        "MEDICAMENTOS": 1771010.1857032287,
+        "OTROS INSUMOS Y MATERIALES": 319970.21638330753,
+        "PRODUCTOS QUÍMICOS": 23825.382117465226
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 32770122.28972974,
+        "Horas Extras": 750076.9600000002,
+        "Asignación de Zona": 3518136.7740540504
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 6310.7089855905015,
+        "ARRENDAMIENTOS": 4307822,
+        "SERVICIO DE ENERGÍA": 484837.6849059313,
+        "GAS PROPANO": 18420.463365960277,
+        "SERVICIO DE ASEO": 444982.3669874096,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 748260.872374798
+      }
+    },
+    {
+      "id": "2026-10-57",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "QUIROFANO MAYOR AMBULATORIO OTORRINOLARINGOLOGÍA",
+      "rrhh": 10348490.654972067,
+      "gastosGenerales": 3152970.09661969,
+      "insumos": 3272646.6282225614,
+      "directos": 16774107.37981432,
+      "indirectos": 5842085.119304043,
+      "total": 22616192.49911836,
+      "productionDetails": {
+        "Intervencion quirurgica": 26
+      },
+      "productionTotal": 26,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 19957,
+        "MATERIAL MEDICO QUIRURGICO": 2669101,
+        "MATERIALES DE CURACIÓN": 21954,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 5052.161669242659,
+        "MATERIALES Y ELEMENTOS DE ASEO": 22747.996754250387,
+        "MEDICAMENTOS": 447051.1148377082,
+        "OTROS INSUMOS Y MATERIALES": 80769.18083462132,
+        "PRODUCTOS QUÍMICOS": 6014.174126738794
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 9190357.145027934,
+        "Horas Extras": 187519.24000000005,
+        "Asignación de Zona": 970614.269944133
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 6310.7089855905015,
+        "ARRENDAMIENTOS": 1450158,
+        "SERVICIO DE ENERGÍA": 484837.6849059313,
+        "GAS PROPANO": 18420.463365960277,
+        "SERVICIO DE ASEO": 444982.3669874096,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 748260.872374798
+      }
+    },
+    {
+      "id": "2026-10-58",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "QUIROFANO MAYOR AMBULATORIO GINECOLOGÍA",
+      "rrhh": 30705123.907078642,
+      "gastosGenerales": 4219262.09661969,
+      "insumos": 2799035.207650681,
+      "directos": 37723421.21134901,
+      "indirectos": 14887752.541503172,
+      "total": 52611173.75285219,
+      "productionDetails": {
+        "Intervencion quirurgica": 85
+      },
+      "productionTotal": 85,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 65243,
+        "MATERIAL MEDICO QUIRURGICO": 825907,
+        "MATERIALES DE CURACIÓN": 71772,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 16516.682380216385,
+        "MATERIALES Y ELEMENTOS DE ASEO": 74368.45092735703,
+        "MEDICAMENTOS": 1461513.2600463536,
+        "OTROS INSUMOS Y MATERIALES": 264053.09119010816,
+        "PRODUCTOS QUÍMICOS": 19661.72310664606
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 27147245.993483137,
+        "Horas Extras": 609437.5299999999,
+        "Asignación de Zona": 2948440.3835955053
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 6310.7089855905015,
+        "ARRENDAMIENTOS": 2516450,
+        "SERVICIO DE ENERGÍA": 484837.6849059313,
+        "GAS PROPANO": 18420.463365960277,
+        "SERVICIO DE ASEO": 444982.3669874096,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 748260.872374798
+      }
+    },
+    {
+      "id": "2026-10-59",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA NUTRICIÓN",
+      "rrhh": 972672.0758293838,
+      "gastosGenerales": 205985.33426851087,
+      "insumos": 6332588,
+      "directos": 7511245.410097895,
+      "indirectos": 72567982.91454238,
+      "total": 80079228.32464027,
+      "productionDetails": {
+        "Consulta": 150
+      },
+      "productionTotal": 150,
+      "insumosBreakdown": {
+        "MEDICAMENTOS": 6332588
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 764265.0236966824,
+        "Horas Extras": 154066.72985781988,
+        "Asignación de Zona": 54340.32227488151
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 763.392215998851,
+        "SERVICIO DE ENERGÍA": 58649.719948298145,
+        "GAS PROPANO": 2228.2818587855177,
+        "SERVICIO DE ASEO": 53828.51213557374,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 90515.4281098546
+      }
+    },
+    {
+      "id": "2026-10-60",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA OTROS PROFESIONALES",
+      "rrhh": 6121042.793296089,
+      "gastosGenerales": 205985.33426851087,
+      "insumos": 532866,
+      "directos": 6859894.1275646,
+      "indirectos": 47425196.39517844,
+      "total": 54285090.52274304,
+      "productionDetails": {
+        "Consulta": 2253
+      },
+      "productionTotal": 2253,
+      "insumosBreakdown": {
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 17988,
+        "MATERIALES Y ELEMENTOS DE ASEO": 13034,
+        "MEDICAMENTOS": 501844
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 5721402.569832402,
+        "Asignación de Zona": 399640.2234636872
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 763.392215998851,
+        "SERVICIO DE ENERGÍA": 58649.719948298145,
+        "GAS PROPANO": 2228.2818587855177,
+        "SERVICIO DE ASEO": 53828.51213557374,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 90515.4281098546
+      }
+    },
+    {
+      "id": "2026-10-61",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CONSULTA ODONTOLOGÍA",
+      "rrhh": 70438926.59776536,
+      "gastosGenerales": 5410548.113452885,
+      "insumos": 3949351,
+      "directos": 79798825.71121824,
+      "indirectos": 90937062.33156347,
+      "total": 170735888.0427817,
+      "productionDetails": {
+        "Consulta": 582
+      },
+      "productionTotal": 582,
+      "insumosBreakdown": {
+        "MATERIAL DE ODONTOLOGÍA": 478938,
+        "MATERIAL DE OSTEOSÍNTESIS Y PRÓTESIS": 1199520,
+        "MATERIAL MEDICO QUIRURGICO": 1898826,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 46408,
+        "MATERIALES Y ELEMENTOS DE ASEO": 79626,
+        "MEDICAMENTOS": 172528,
+        "PRODUCTOS QUÍMICOS": 73505
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 63953908.279329605,
+        "Asignación de Zona": 6485018.318435755
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 20051.76887356982,
+        "SERVICIO DE ENERGÍA": 1540532.6439752982,
+        "GAS PROPANO": 58529.536824099596,
+        "SERVICIO DE ASEO": 1413895.585427737,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 2377538.578352181
+      }
+    },
+    {
+      "id": "2026-10-62",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "HOSPITALIZACIÓN EN CASA",
+      "rrhh": 16642965,
+      "gastosGenerales": 3000000,
+      "insumos": 735578,
+      "directos": 20378543,
+      "indirectos": 6359160.063016679,
+      "total": 26737703.06301668,
+      "productionDetails": {
+        "Visita": 402
+      },
+      "productionTotal": 402,
+      "insumosBreakdown": {
+        "MEDICAMENTOS": 735578
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 15111062,
+        "Horas Extras": 602894,
+        "Asignación de Zona": 929009
+      },
+      "ggBreakdown": {
+        "PASAJES, FLETES Y BODEGAJE": 3000000
+      }
+    },
+    {
+      "id": "2026-10-63",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CENTRO DE COSTOS EXTERNO",
+      "rrhh": 73227350.20676024,
+      "gastosGenerales": 9872563,
+      "insumos": 0,
+      "directos": 83099913.20676024,
+      "indirectos": 67611818.31705077,
+      "total": 150711731.523811,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {},
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 64552458.03626259,
+        "Horas Extras": 3662492,
+        "Asignación de Zona": 5012400.170497655
+      },
+      "ggBreakdown": {
+        "SERVICIO DE LABORATORIO": 9872563
+      }
+    },
+    {
+      "id": "2026-10-64",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "PROCEDIMIENTOS DE CABEZA Y CUELLO",
+      "rrhh": 1620754,
+      "gastosGenerales": 2155979.832010414,
+      "insumos": 247359,
+      "directos": 4024092.832010414,
+      "indirectos": 1111715.2628363834,
+      "total": 5135808.094846797,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "MATERIAL MEDICO QUIRURGICO": 247359
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 1512586,
+        "Asignación de Zona": 108168
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 7990.171860787975,
+        "SERVICIO DE ENERGÍA": 613867.0687921873,
+        "GAS PROPANO": 23322.683455288417,
+        "SERVICIO DE ASEO": 563405.0936856719,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 947394.8142164781
+      }
+    },
+    {
+      "id": "2026-10-65",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "PROCEDIMIENTOS DE CARDIOLOGÍA",
+      "rrhh": 848742,
+      "gastosGenerales": 2155979.832010414,
+      "insumos": 247359,
+      "directos": 3252080.832010414,
+      "indirectos": 898435.5102755903,
+      "total": 4150516.342286004,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "MATERIAL MEDICO QUIRURGICO": 247359
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 726412,
+        "Horas Extras": 52247,
+        "Asignación de Zona": 70083
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 7990.171860787975,
+        "SERVICIO DE ENERGÍA": 613867.0687921873,
+        "GAS PROPANO": 23322.683455288417,
+        "SERVICIO DE ASEO": 563405.0936856719,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 947394.8142164781
+      }
+    },
+    {
+      "id": "2026-10-66",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "PROCEDIMIENTOS DE DERMATOLOGÍA",
+      "rrhh": 1764432,
+      "gastosGenerales": 2155979.832010414,
+      "insumos": 247359,
+      "directos": 4167770.832010414,
+      "indirectos": 4458796.345977495,
+      "total": 8626567.177987909,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "MATERIAL MEDICO QUIRURGICO": 247359
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 1647619,
+        "Asignación de Zona": 116813
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 7990.171860787975,
+        "SERVICIO DE ENERGÍA": 613867.0687921873,
+        "GAS PROPANO": 23322.683455288417,
+        "SERVICIO DE ASEO": 563405.0936856719,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 947394.8142164781
+      }
+    },
+    {
+      "id": "2026-10-67",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "PROCEDIMIENTOS DE GINECO-OBSTETRICIA",
+      "rrhh": 8120792.916766053,
+      "gastosGenerales": 4478138.8320104135,
+      "insumos": 338761,
+      "directos": 12937692.748776466,
+      "indirectos": 3656801.079843427,
+      "total": 16594493.828619894,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "MATERIAL MEDICO QUIRURGICO": 247359,
+        "MEDICAMENTOS": 91402
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 7272035.993095223,
+        "Asignación de Zona": 848756.9236708304
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 7990.171860787975,
+        "ARRENDAMIENTOS": 2322159,
+        "SERVICIO DE ENERGÍA": 613867.0687921873,
+        "GAS PROPANO": 23322.683455288417,
+        "SERVICIO DE ASEO": 563405.0936856719,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 947394.8142164781
+      }
+    },
+    {
+      "id": "2026-10-68",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "PROCEDIMIENTOS DE ODONTOLOGÍA",
+      "rrhh": 8898087.921787709,
+      "gastosGenerales": 2155979.832010414,
+      "insumos": 247359,
+      "directos": 11301426.753798123,
+      "indirectos": 16351738.202401021,
+      "total": 27653164.956199147,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "MATERIAL MEDICO QUIRURGICO": 247359
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 8128041.8491620105,
+        "Asignación de Zona": 770046.0726256983
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 7990.171860787975,
+        "SERVICIO DE ENERGÍA": 613867.0687921873,
+        "GAS PROPANO": 23322.683455288417,
+        "SERVICIO DE ASEO": 563405.0936856719,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 947394.8142164781
+      }
+    },
+    {
+      "id": "2026-10-69",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "PROCEDIMIENTOS DE OFTALMOLOGÍA",
+      "rrhh": 4526283.134078212,
+      "gastosGenerales": 2155979.832010414,
+      "insumos": 323737,
+      "directos": 7005999.9660886265,
+      "indirectos": 2011477.3264236073,
+      "total": 9017477.292512234,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "MATERIAL MEDICO QUIRURGICO": 247359,
+        "MEDICAMENTOS": 76378
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 3966609.653631285,
+        "Horas Extras": 220157,
+        "Asignación de Zona": 339516.48044692737
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 7990.171860787975,
+        "SERVICIO DE ENERGÍA": 613867.0687921873,
+        "GAS PROPANO": 23322.683455288417,
+        "SERVICIO DE ASEO": 563405.0936856719,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 947394.8142164781
+      }
+    },
+    {
+      "id": "2026-10-70",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "PROCEDIMIENTOS DE OTORRINOLARINGOLOGÍA",
+      "rrhh": 2118788.2403476103,
+      "gastosGenerales": 2155979.832010414,
+      "insumos": 247359,
+      "directos": 4522127.072358024,
+      "indirectos": 1249304.6002406476,
+      "total": 5771431.672598672,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "MATERIAL MEDICO QUIRURGICO": 247359
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 1518081.270763501,
+        "Horas Extras": 488899,
+        "Asignación de Zona": 111807.96958410925
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 7990.171860787975,
+        "SERVICIO DE ENERGÍA": 613867.0687921873,
+        "GAS PROPANO": 23322.683455288417,
+        "SERVICIO DE ASEO": 563405.0936856719,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 947394.8142164781
+      }
+    },
+    {
+      "id": "2026-10-72",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "PROCEDIMIENTOS DE UROLOGÍA",
+      "rrhh": 2281634.8666666667,
+      "gastosGenerales": 3363829.832010414,
+      "insumos": 247359,
+      "directos": 5892823.698677081,
+      "indirectos": 1627979.8504922525,
+      "total": 7520803.549169334,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "MATERIAL MEDICO QUIRURGICO": 247359
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 2082414.5833333333,
+        "Horas Extras": 13836,
+        "Asignación de Zona": 185384.28333333333
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 7990.171860787975,
+        "ARRENDAMIENTOS": 1207850,
+        "SERVICIO DE ENERGÍA": 613867.0687921873,
+        "GAS PROPANO": 23322.683455288417,
+        "SERVICIO DE ASEO": 563405.0936856719,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 947394.8142164781
+      }
+    },
+    {
+      "id": "2026-10-73",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "PROCEDIMIENTOS ENDOSCÓPICOS",
+      "rrhh": 6239512.671180129,
+      "gastosGenerales": 11794693.925824571,
+      "insumos": 7308502,
+      "directos": 25342708.5970047,
+      "indirectos": 8802893.396562217,
+      "total": 34145601.993566915,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "MATERIAL MEDICO QUIRURGICO": 1731513,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 65066,
+        "MATERIALES Y ELEMENTOS DE ASEO": 110795,
+        "MEDICAMENTOS": 4823991,
+        "OTROS INSUMOS Y MATERIALES": 77337,
+        "PRODUCTOS QUÍMICOS": 499800
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 5490226.827289083,
+        "Horas Extras": 109996,
+        "Asignación de Zona": 639289.8438910457
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 12010.704198381924,
+        "ARRENDAMIENTOS": 8553858,
+        "SERVICIO DE ENERGÍA": 922755.5938532241,
+        "GAS PROPANO": 35058.30124489214,
+        "SERVICIO DE ASEO": 846901.9242663602,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 1424109.4022617124
+      }
+    },
+    {
+      "id": "2026-10-74",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "PROCEDIMIENTOS DE NEUROLOGÍA",
+      "rrhh": 1777279.5865921788,
+      "gastosGenerales": 2155979.832010414,
+      "insumos": 247359,
+      "directos": 4180618.418602593,
+      "indirectos": 1154957.775100199,
+      "total": 5335576.193702792,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "MATERIAL MEDICO QUIRURGICO": 247359
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 1654381.3966480447,
+        "Asignación de Zona": 122898.18994413408
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 7990.171860787975,
+        "SERVICIO DE ENERGÍA": 613867.0687921873,
+        "GAS PROPANO": 23322.683455288417,
+        "SERVICIO DE ASEO": 563405.0936856719,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 947394.8142164781
+      }
+    },
+    {
+      "id": "2026-10-75",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "QUIRÓFANOS MENOR AMBULATORIA",
+      "rrhh": 14351680.979121296,
+      "gastosGenerales": 2155979.832010414,
+      "insumos": 742077,
+      "directos": 17249737.81113171,
+      "indirectos": 6269465.083189819,
+      "total": 23519202.894321527,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "MATERIAL MEDICO QUIRURGICO": 742077
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 9774624.533282833,
+        "Horas Extras": 4404443.5,
+        "Asignación de Zona": 172612.94583846227
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 7990.171860787975,
+        "SERVICIO DE ENERGÍA": 613867.0687921873,
+        "GAS PROPANO": 23322.683455288417,
+        "SERVICIO DE ASEO": 563405.0936856719,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 947394.8142164781
+      }
+    },
+    {
+      "id": "2026-10-76",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "SALAS DE PARTO",
+      "rrhh": 4014453.17,
+      "gastosGenerales": 7580260.301081199,
+      "insumos": 9027013,
+      "directos": 20621726.471081197,
+      "indirectos": 16651250.37571498,
+      "total": 37272976.84679618,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "MATERIAL DE OSTEOSÍNTESIS Y PRÓTESIS": 389837,
+        "MATERIAL MEDICO QUIRURGICO": 2699221,
+        "MATERIALES DE CURACIÓN": 118842,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 5348850,
+        "MATERIALES Y ELEMENTOS DE ASEO": 151397,
+        "OTROS INSUMOS Y MATERIALES": 5833,
+        "PRODUCTOS QUÍMICOS": 313033
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 3704882.87,
+        "Horas Extras": 100196.06999999999,
+        "Asignación de Zona": 209374.22999999998
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 28092.83354875772,
+        "SERVICIO DE ENERGÍA": 2158309.694097372,
+        "GAS PROPANO": 82000.77240330704,
+        "SERVICIO DE ASEO": 1980889.246589114,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 3330967.7544426494
+      }
+    },
+    {
+      "id": "2026-10-77",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "LABORATORIO CLÍNICO",
+      "rrhh": 50012917,
+      "gastosGenerales": 9459069.832010414,
+      "insumos": 39198814,
+      "directos": 98670800.83201042,
+      "indirectos": 28609828.52887532,
+      "total": 127280629.36088574,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 847280,
+        "MATERIAL MEDICO QUIRURGICO": 1373163,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 142215,
+        "MATERIALES Y ELEMENTOS DE ASEO": 161981,
+        "OTROS INSUMOS Y MATERIALES": 735320,
+        "PRODUCTOS QUÍMICOS": 35938855
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 45374327,
+        "Horas Extras": 1639674,
+        "Asignación de Zona": 2998916
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 7990.171860787975,
+        "ARRENDAMIENTOS": 4403090,
+        "SERVICIO DE ENERGÍA": 613867.0687921873,
+        "GAS PROPANO": 23322.683455288417,
+        "PASAJES, FLETES Y BODEGAJE": 2900000,
+        "SERVICIO DE ASEO": 563405.0936856719,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 947394.8142164781
+      }
+    },
+    {
+      "id": "2026-10-80",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "MAMOGRAFÍA",
+      "rrhh": 15317003.916201117,
+      "gastosGenerales": 2155979.832010414,
+      "insumos": 332673,
+      "directos": 17805656.74821153,
+      "indirectos": 4919076.472180445,
+      "total": 22724733.220391974,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "MATERIAL MEDICO QUIRURGICO": 332673
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 14260113.00558659,
+        "Asignación de Zona": 1056890.9106145252
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 7990.171860787975,
+        "SERVICIO DE ENERGÍA": 613867.0687921873,
+        "GAS PROPANO": 23322.683455288417,
+        "SERVICIO DE ASEO": 563405.0936856719,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 947394.8142164781
+      }
+    },
+    {
+      "id": "2026-10-81",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "IMAGENOLOGÍA",
+      "rrhh": 65822009.608938545,
+      "gastosGenerales": 10987275.394895356,
+      "insumos": 2882212,
+      "directos": 79691497.0038339,
+      "indirectos": 24371515.113513593,
+      "total": 104063012.1173475,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "MATERIAL MEDICO QUIRURGICO": 1330695,
+        "MATERIALES DE CURACIÓN": 219522,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 244162,
+        "MATERIALES Y ELEMENTOS DE ASEO": 1079666,
+        "PRODUCTOS QUÍMICOS": 8167
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 58951794.46368715,
+        "Horas Extras": 2546835,
+        "Asignación de Zona": 4323380.145251397
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 32113.36588635167,
+        "ARRENDAMIENTOS": 2322159,
+        "SERVICIO DE ENERGÍA": 2467198.2191584087,
+        "GAS PROPANO": 93736.39019291077,
+        "SERVICIO DE ASEO": 2264386.0771698025,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 3807682.3424878838
+      }
+    },
+    {
+      "id": "2026-10-82",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "REHABILITACIÓN",
+      "rrhh": 38297078,
+      "gastosGenerales": 4325692.019638728,
+      "insumos": 7532969,
+      "directos": 50155739.01963873,
+      "indirectos": 15206823.939809075,
+      "total": 65362562.95944781,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "EQUIPOS MENORES": 6139214,
+        "MATERIAL DE OSTEOSÍNTESIS Y PRÓTESIS": 823894,
+        "MATERIAL MEDICO QUIRURGICO": 419264,
+        "OTROS INSUMOS Y MATERIALES": 30895,
+        "VÍVERES": 119702
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 34375226,
+        "Horas Extras": 1695966,
+        "Asignación de Zona": 2225886
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 16031.236535975873,
+        "SERVICIO DE ENERGÍA": 1231644.1189142612,
+        "GAS PROPANO": 46793.91903449587,
+        "SERVICIO DE ASEO": 1130398.7548470488,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 1900823.9903069467
+      }
+    },
+    {
+      "id": "2026-10-84",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "DIALISIS PERITONEAL",
+      "rrhh": 25695717,
+      "gastosGenerales": 24926031.15163547,
+      "insumos": 11289107,
+      "directos": 61910855.15163547,
+      "indirectos": 25585582.150060304,
+      "total": 87496437.30169576,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "MATERIAL MEDICO QUIRURGICO": 7469034,
+        "MATERIALES DE CURACIÓN": 139849,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 61741,
+        "MATERIALES Y ELEMENTOS DE ASEO": 290374,
+        "MEDICAMENTOS": 2349302,
+        "OTROS INSUMOS Y MATERIALES": 929471,
+        "PRODUCTOS QUÍMICOS": 49336
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 22718628.268156424,
+        "Horas Extras": 1184027,
+        "Asignación de Zona": 1793061.7318435754
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 33080.329359950214,
+        "ARRENDAMIENTOS": 16000000,
+        "SERVICIO DE ENERGÍA": 2541487.864426253,
+        "GAS PROPANO": 96558.88054737242,
+        "SERVICIO DE ASEO": 2332568.8592081955,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 3922335.2180936993
+      }
+    },
+    {
+      "id": "2026-10-85",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "SERVICIO FARMACEUTICO",
+      "rrhh": 54932249,
+      "gastosGenerales": 17456908.113452885,
+      "insumos": 11539926,
+      "directos": 83929083.11345288,
+      "indirectos": 24537210.60669923,
+      "total": 108466293.72015211,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "MATERIAL MEDICO QUIRURGICO": 4595978,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 231719,
+        "MATERIALES Y ELEMENTOS DE ASEO": 70336,
+        "OTROS INSUMOS Y MATERIALES": 2917,
+        "VÍVERES": 6638976
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 49259165,
+        "Horas Extras": 1051567,
+        "Asignación de Zona": 4621517
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 20051.76887356982,
+        "ARRENDAMIENTOS": 10884925,
+        "SERVICIO DE ENERGÍA": 1540532.6439752982,
+        "GAS PROPANO": 58529.536824099596,
+        "MANTENIMIENTO MAQUINARIA Y EQUIPO": 1161435,
+        "SERVICIO DE ASEO": 1413895.585427737,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 2377538.578352181
+      }
+    },
+    {
+      "id": "2026-10-86",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "AMBULANCIA",
+      "rrhh": 35039624,
+      "gastosGenerales": 13688306.561790071,
+      "insumos": 2277827,
+      "directos": 51005757.56179007,
+      "indirectos": 16414982.5125593,
+      "total": 67420740.07434937,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "MATERIAL MEDICO QUIRURGICO": 1313284,
+        "MATERIALES DE CURACIÓN": 93794,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 162976,
+        "MATERIALES Y ELEMENTOS DE ASEO": 487231,
+        "OTROS INSUMOS Y MATERIALES": 61415,
+        "PRODUCTOS QUÍMICOS": 87727,
+        "REPUESTOS Y ACCESORIOS PARA MANTENIMIENTO Y REPARACIONES DE VEHICULOS": 71400
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 30538306,
+        "Horas Extras": 2634793,
+        "Asignación de Zona": 1866525
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 5089.28143999234,
+        "ARRENDAMIENTOS": 3898801,
+        "SERVICIO DE ENERGÍA": 390998.1329886543,
+        "GAS PROPANO": 14855.21239190345,
+        "PASAJES Y TRASLADOS DE PACIENTES": 8416270,
+        "SERVICIO DE ASEO": 358856.7475704916,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 603436.1873990307
+      }
+    },
+    {
+      "id": "2026-10-87",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "CENTRAL DE ESTERILIZACIÓN",
+      "rrhh": 41570413,
+      "gastosGenerales": 8458780.469070787,
+      "insumos": 10338525,
+      "directos": 60367718.469070785,
+      "indirectos": 20729150.4862177,
+      "total": 81096868.95528848,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "MATERIAL DE OSTEOSÍNTESIS Y PRÓTESIS": 3482891,
+        "MATERIAL MEDICO QUIRURGICO": 3482982,
+        "MATERIALES DE CURACIÓN": 132647,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 1254671,
+        "MATERIALES INFORMATICOS": 145754,
+        "MATERIALES Y ELEMENTOS DE ASEO": 323132,
+        "OTROS INSUMOS Y MATERIALES": 1073227,
+        "PRODUCTOS QUÍMICOS": 443221
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 37967528,
+        "Horas Extras": 814115,
+        "Asignación de Zona": 2788770
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 20102.661687969747,
+        "ARRENDAMIENTOS": 3034500,
+        "SERVICIO DE ENERGÍA": 1544442.6253051846,
+        "GAS PROPANO": 58678.08894801863,
+        "SERVICIO DE ASEO": 1417484.152903442,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 2383572.940226171
+      }
+    },
+    {
+      "id": "2026-10-89",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "SERVICIO DE ALIMENTACIÓN",
+      "rrhh": 50847522.92417062,
+      "gastosGenerales": 14075664.508348243,
+      "insumos": 13911950,
+      "directos": 78835137.43251887,
+      "indirectos": 35284954.33073574,
+      "total": 114120091.76325461,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "MATERIAL MEDICO QUIRURGICO": 1526048,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 449262,
+        "MATERIALES Y ELEMENTOS DE ASEO": 836359,
+        "OTROS INSUMOS Y MATERIALES": 66972,
+        "PRODUCTOS QUÍMICOS": 46425,
+        "VÍVERES": 10986884
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 44193476.97630332,
+        "Horas Extras": 3114743.27014218,
+        "Asignación de Zona": 3539302.6777251186
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 52165.13475992149,
+        "SERVICIO DE ENERGÍA": 4007730.863133707,
+        "GAS PROPANO": 152265.92701701037,
+        "SERVICIO DE ASEO": 3678281.6625975394,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 6185220.920840064
+      }
+    },
+    {
+      "id": "2026-10-90",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "LAVANDERIA Y ROPERIA",
+      "rrhh": 7323069,
+      "gastosGenerales": 5410548.113452885,
+      "insumos": 280867,
+      "directos": 13014484.113452885,
+      "indirectos": 3595444.0493458696,
+      "total": 16609928.162798755,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "MATERIAL MEDICO QUIRURGICO": 280867
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 6059981,
+        "Horas Extras": 793622,
+        "Asignación de Zona": 469466
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 20051.76887356982,
+        "SERVICIO DE ENERGÍA": 1540532.6439752982,
+        "GAS PROPANO": 58529.536824099596,
+        "SERVICIO DE ASEO": 1413895.585427737,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 2377538.578352181
+      }
+    },
+    {
+      "id": "2026-10-91",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "TRANSPORTE GENERAL",
+      "rrhh": 692882,
+      "gastosGenerales": 343308.8904475181,
+      "insumos": 2500000,
+      "directos": 3536190.890447518,
+      "indirectos": 976925.1230840673,
+      "total": 4513116.013531585,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "COMBUSTIBLES Y LUBRICANTES": 2500000
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 635674,
+        "Asignación de Zona": 57208
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 1272.320359998085,
+        "SERVICIO DE ENERGÍA": 97749.53324716358,
+        "GAS PROPANO": 3713.8030979758623,
+        "SERVICIO DE ASEO": 89714.1868926229,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 150859.04684975767
+      }
+    },
+    {
+      "id": "2026-10-92",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "MANTENIMIENTO",
+      "rrhh": 31190172,
+      "gastosGenerales": 45249286.83201042,
+      "insumos": 280867,
+      "directos": 76720325.83201042,
+      "indirectos": 21195126.642894927,
+      "total": 97915452.47490534,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "MATERIAL MEDICO QUIRURGICO": 280867
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 27247945,
+        "Horas Extras": 1984667,
+        "Asignación de Zona": 1957560
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 7990.171860787975,
+        "COMPRA DE OTROS SERVICIOS": 18139068,
+        "SERVICIO DE ENERGÍA": 613867.0687921873,
+        "GAS PROPANO": 23322.683455288417,
+        "MANTENIMIENTO Y REPARACIÓN MÁQUINA Y EQUIPO CORRECTIVO": 24954239,
+        "SERVICIO DE ASEO": 563405.0936856719,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 947394.8142164781
+      }
+    },
+    {
+      "id": "2026-10-94",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "ADMINISTRACIÓN",
+      "rrhh": 499477696.6563198,
+      "gastosGenerales": 316518786.01936525,
+      "insumos": 79859661,
+      "directos": 895856143.675685,
+      "indirectos": 26122043.456267934,
+      "total": 921978187.131953,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "COMBUSTIBLES Y LUBRICANTES": 4833139,
+        "EQUIPOS MENORES": 13739963,
+        "LIBROS, TEXTOS, UTILES DE ENSEÑANZA Y PUBLICACIONES": 2795348,
+        "MATERIAL MEDICO QUIRURGICO": 2246937,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 2992985,
+        "MATERIALES INFORMATICOS": 3629065,
+        "MATERIALES Y ELEMENTOS DE ASEO": 3471061,
+        "MENAJE PARA OFICINA, CASINO Y OTROS": 2064458,
+        "OTROS INSUMOS Y MATERIALES": 13543049,
+        "PRODUCTOS QUÍMICOS": 31362,
+        "PRODUCTOS TEXTILES, VESTUARIO Y CALZADO": 30304646,
+        "REPUESTOS Y ACCESORIOS PARA MANTENIMIENTO Y REPARACIONES DE VEHICULOS": 123750,
+        "VÍVERES": 83898
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 429911571.57659125,
+        "Honorarios": 22593067,
+        "Horas Extras": 10067001.909507401,
+        "Asignación de Zona": 36906056.170221165
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 197209.6557997032,
+        "ARRENDAMIENTOS": 21976069,
+        "COMPRA DE OTROS SERVICIOS": 108849498,
+        "SERVICIO DE ENERGÍA": 15151177.653310355,
+        "ENLACES DE TELECOMUNICACIONES": 2398328,
+        "GAS PROPANO": 575639.4801862587,
+        "MANTENIMIENTO MAQUINARIA Y EQUIPO": 6005454,
+        "MANTENIMIENTO PLANTA FÍSICA": 98671230,
+        "MANTENIMIENTO Y REPARACION DE VEHICULOS": 9087360,
+        "OTROS GASTOS GENERALES": 1197179,
+        "OTROS MANTENIMIENTOS": 102340,
+        "PASAJES Y TRASLADOS DE PACIENTES": 1494000,
+        "PASAJES, FLETES Y BODEGAJE": 4548316,
+        "SERVICIO DE ASEO": 13905698.968356552,
+        "SERVICIO DE MENSAJERIA Y/O CORREO": 1654517,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 23383152.26171244,
+        "SERVICIOS GENERALES": 7321617
+      }
+    },
+    {
+      "id": "2026-10-95",
+      "year": 2026,
+      "month": 10,
+      "costCenter": "TOTAL",
+      "rrhh": 2804641049.999999,
+      "gastosGenerales": 720161388.5023279,
+      "insumos": 708352326.6223335,
+      "directos": 4233154765.124661,
+      "indirectos": 2003791674.0985398,
+      "total": 6236946439.223201,
+      "productionDetails": {},
+      "productionTotal": 0,
+      "insumosBreakdown": {
+        "COMBUSTIBLES Y LUBRICANTES": 7333139,
+        "EQUIPOS MENORES": 114730956,
+        "GASES MEDICINALES": 1376621,
+        "LIBROS, TEXTOS, UTILES DE ENSEÑANZA Y PUBLICACIONES": 2812727,
+        "MATERIAL DE ODONTOLOGÍA": 543198,
+        "MATERIAL DE OSTEOSÍNTESIS Y PRÓTESIS": 29803174,
+        "MATERIAL MEDICO QUIRURGICO": 132907888,
+        "MATERIALES DE CURACIÓN": 6919980.150000001,
+        "MATERIALES DE OFICINA, PRODUCTOS DE PAPEL E IMPRESOS": 13026397.040448222,
+        "MATERIALES DE USO O CONSUMO": 121614.29034003092,
+        "MATERIALES INFORMATICOS": 3774819,
+        "MATERIALES Y ELEMENTOS DE ASEO": 9277140.405239567,
+        "MEDICAMENTOS": 275257868.68176186,
+        "MENAJE PARA OFICINA, CASINO Y OTROS": 2064458,
+        "OTROS INSUMOS Y MATERIALES": 22034635.549999997,
+        "PRODUCTOS QUÍMICOS": 37968839.50454405,
+        "PRODUCTOS TEXTILES, VESTUARIO Y CALZADO": 30374261,
+        "REPUESTOS Y ACCESORIOS PARA MANTENIMIENTO Y REPARACIONES DE VEHICULOS": 195150,
+        "VÍVERES": 17829460
+      },
+      "rrhhBreakdown": {
+        "REMUNERACIÓN": 2477619366.9999995,
+        "Honorarios": 22593067,
+        "Horas Extras": 94319525,
+        "Asignación de Zona": 210109090.99999994
+      },
+      "ggBreakdown": {
+        "SERVICIO DE AGUA": 1063100,
+        "ARRENDAMIENTOS": 118699561,
+        "COMPRA DE OTROS SERVICIOS": 127683564,
+        "SERVICIO DE ENERGÍA": 81675599.99999994,
+        "ENLACES DE TELECOMUNICACIONES": 2398328,
+        "GAS PROPANO": 3103105.3165447107,
+        "MANTENIMIENTO MAQUINARIA Y EQUIPO": 9489759,
+        "MANTENIMIENTO PLANTA FÍSICA": 98671230,
+        "MANTENIMIENTO Y REPARACION DE VEHICULOS": 9087360,
+        "MANTENIMIENTO Y REPARACIÓN MÁQUINA Y EQUIPO CORRECTIVO": 24954239,
+        "OTROS GASTOS GENERALES": 1197179,
+        "OTROS MANTENIMIENTOS": 102340,
+        "PASAJES Y TRASLADOS DE PACIENTES": 9910270,
+        "PASAJES, FLETES Y BODEGAJE": 10448316,
+        "SERVICIO DE ASEO": 74961585.99999997,
+        "SERVICIO DE LABORATORIO": 9872563,
+        "SERVICIO DE LAVANDERÍA": 1815369,
+        "SERVICIO DE MENSAJERIA Y/O CORREO": 1654517,
+        "SERVICIO DE VIGILANCIA Y SEGURIDAD": 126051785.18578357,
+        "SERVICIOS GENERALES": 7321617
       }
     },
     {
